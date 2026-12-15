@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, "..");
 const curl = process.platform === "win32" ? "curl.exe" : "curl";
 const base = "https://entropy.durianfun.xyz/sdk";
 const dir = path.join(root, "contracts", "entropy");
-fs.mkdirSync(path.join(dir, "examples"), { recursive: true });
+fs.mkdirSync(dir, { recursive: true });
 
 const core = [
   "EntropyConsumerV21.sol",
@@ -17,8 +17,8 @@ const core = [
   "EntropyLib.sol",
   "durian-entropy.js",
 ];
-const examples = ["CoinFlipHouseV21.sol", "RandomTierNFTV21.sol", "RouletteConsumerV21.sol"];
+// SDK examples are not fetched: they import files the SDK does not ship (ERC721Mini.sol),
+// and Hardhat compiles everything under contracts/, so they would break `hardhat compile`.
 
 for (const f of core) execFileSync(curl, ["-fsSL", `${base}/${f}`, "-o", path.join(dir, f)], { stdio: "inherit" });
-for (const f of examples) execFileSync(curl, ["-fsSL", `${base}/examples/${f}`, "-o", path.join(dir, "examples", f)], { stdio: "inherit" });
 console.log("Durian SDK downloaded to contracts/entropy (gitignored).");
