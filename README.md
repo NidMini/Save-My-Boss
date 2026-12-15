@@ -1,5 +1,7 @@
 # Save My Boss · KUB Chain
 
+**Source code:** <https://github.com/NidMini/Save-My-Boss>
+
 Endless runner `Save My Boss` ที่เล่นได้ทันที พร้อมเหรียญ **🪙 $BOSS** บน KUB Chain:
 
 - **Gmail / email login** ผ่าน Privy embedded wallet (ไม่มี popup ตอนเซ็น)
