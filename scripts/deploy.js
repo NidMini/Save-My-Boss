@@ -53,6 +53,15 @@ async function main() {
   await (await token.setMinter(await runner.getAddress(), true)).wait();
   await (await token.setMinter(await crate.getAddress(), true)).wait();
 
+  // Seed $BOSS for the LP: without it the wallet has no $BOSS to pair with USDT.
+  // INITIAL_BOSS_TO = the KUB Wallet address that will press "สร้าง pool + เพิ่ม LP" (default: deployer).
+  const seedAmount = process.env.INITIAL_BOSS_MINT || "1000";
+  const seedTo = process.env.INITIAL_BOSS_TO || deployer.address;
+  if (Number(seedAmount) > 0) {
+    await (await token.mint(seedTo, hre.ethers.parseUnits(seedAmount, 18))).wait();
+    console.log(`Minted ${seedAmount} $BOSS to ${seedTo} for the LP`);
+  }
+
   const out = {
     network,
     chainId: hre.network.config.chainId,
