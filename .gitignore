@@ -1,0 +1,13 @@
+node_modules/
+# Old empty draft; keep locally but do not publish
+Save My Boss (1).html
+dist/
+.env
+.env.local
+.deployer-key
+cache/
+artifacts/
+deployed.json
+
+# Durian SDK is proprietary: download it locally for compilation, do NOT publish it.
+contracts/entropy/

@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Save My Boss</title>
+<meta name="claude:search" content="เกมตลก 3 มิติ Save My Boss ลูกน้องวิ่งลากหัวหน้าใส่แว่นใส่สูทที่นั่งโต๊ะบนเก้าอี้ล้อเลื่อนด้วยเชือก ทางโค้ง กลางวัน กลางคืน รถสวน แมว มีคำพูดกวนๆ ถึงเส้นชัยป้ายสำเร็จ เก็บคะแนนและอันดับ ได้การ์ดภาพช่วงพีคพร้อมรูปหัวหน้าไว้แชร์">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{color-scheme:dark;--paper:#fff8e7;--ink:#201c16}
+html,body{margin:0;height:100%;overflow:hidden;background:#10151c;color:var(--paper);font-family:'Noto Sans Thai','Sarabun',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas.game{display:block;touch-action:none}
+#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;font-weight:800;font-size:19px;text-shadow:0 2px 8px #000a;pointer-events:none}
+#bar{position:fixed;top:max(42px,calc(env(safe-area-inset-top) + 32px));left:20%;right:20%;height:6px;border-radius:3px;background:#0006;pointer-events:none}
+#bar i{display:block;height:100%;width:0;border-radius:3px;background:#ffd23f}
+#say{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 48px));left:50%;transform:translateX(-50%);width:max-content;max-width:70vw;background:#fff;color:var(--ink);border-radius:18px;padding:8px 14px;font-weight:800;font-size:18px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 16px #0007;pointer-events:none}
+#say b{font-size:12px;color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+#win{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) rotate(-4deg);background:#1f9d6b;border:4px solid #fff;border-radius:24px;padding:14px 30px;text-align:center;box-shadow:0 10px 40px #000a;pointer-events:none;z-index:5;animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+#win.over{background:#d62839}
+#win.over b{text-shadow:3px 3px 0 #7a1420}
+#win b{display:block;font-size:54px;line-height:1.1;font-weight:900;color:#fff;text-shadow:3px 3px 0 #11643f}
+#win span{display:block;margin-top:4px;font-size:20px;font-weight:800;color:#ffd23f}
+@keyframes pop{from{transform:translate(-50%,-50%) rotate(-4deg) scale(.2);opacity:0}to{transform:translate(-50%,-50%) rotate(-4deg) scale(1);opacity:1}}
+#flash{position:fixed;inset:0;background:#ff2b2b;opacity:0;pointer-events:none}
+#cd{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:120px;font-weight:900;color:#fff;text-shadow:5px 5px 0 #e63946,0 8px 30px #000a;pointer-events:none;z-index:6;animation:cdp .5s ease-out}
+@keyframes cdp{from{transform:translate(-50%,-50%) scale(2.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.pop{position:fixed;left:50%;top:27%;font-weight:900;font-size:34px;color:#8affb4;text-shadow:0 2px 0 #0a5,0 4px 14px #000a;pointer-events:none;z-index:6;animation:rise 1s ease-out forwards}
+.pop.neg{color:#ff7b7b;text-shadow:0 2px 0 #900,0 4px 14px #000a}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,14px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-70px) scale(1)}}
+#skip{position:fixed;right:14px;bottom:max(18px,env(safe-area-inset-bottom));z-index:8;padding:8px 16px;font-size:15px}
+#hScore{font-size:17px}
+[hidden]{display:none!important}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;background:#000c;padding:max(14px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));overflow:auto;text-align:center;touch-action:pan-y}
+.panel>:first-child{margin-top:auto}.panel>:last-child{margin-bottom:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:52vh;overflow-y:auto;background:#10151cf2;border-radius:22px 22px 0 0;padding:14px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;touch-action:pan-y;box-shadow:0 -8px 30px #0009}
+h1{margin:0;font-size:32px;line-height:1.05;font-style:italic;font-weight:900;color:#ffd23f;text-shadow:3px 3px 0 #e63946}
+p{margin:0;opacity:.85}
+button{font:inherit;font-weight:800;border:2px solid var(--paper);border-radius:99px;padding:10px 20px;background:var(--paper);color:var(--ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--paper);border-color:#fff5}
+button.sm{padding:5px 12px;font-size:14px}
+button.green{background:#1f9d6b;border-color:#1f9d6b;color:#fff}
+button:disabled{opacity:.5}
+input{font:inherit;border-radius:99px;border:2px solid #fff6;background:#ffffff1a;color:#fff;padding:10px 16px;width:min(80vw,320px);text-align:center;user-select:text;-webkit-user-select:text}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(92vw,420px)}
+.opt>span{font-size:14px;opacity:.8;min-width:78px;text-align:left}
+.sw{width:30px;height:30px;padding:0;border-radius:50%;border:3px solid #fff3}
+.sw.on{border-color:#ffd23f;transform:scale(1.18)}
+#cardImg{max-height:72vh;max-width:94vw;width:auto;height:auto;border-radius:14px;box-shadow:0 8px 30px #000c;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.small{font-size:13px;opacity:.7}
+.guide{width:min(92vw,440px);text-align:left;background:#ffffff12;border:1px solid #ffffff26;border-radius:14px;padding:10px 12px;box-sizing:border-box;font-size:13px;line-height:1.55}.guide summary{cursor:pointer;font-size:15px;font-weight:900;color:#ffd23f;text-align:center;list-style:none}.guide summary::-webkit-details-marker{display:none}.guide summary:before{content:"＋ ";}.guide[open] summary:before{content:"－ ";}.guide h3{margin:9px 0 3px;color:#ffd23f;font-size:13px}.guide p{opacity:.95;margin:2px 0}.guide .good{color:#8affb4;font-weight:800}.guide .bad{color:#ff9292;font-weight:800}
+#lb{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,380px);background:#ffffff12;padding:12px;border-radius:16px}
+#scoreT{font-size:26px;color:#ffd23f}
+#lbmsg{font-size:16px;font-weight:800;color:#ffd23f}
+#board{list-style:none;margin:0;padding:0;width:100%;font-size:14px;text-align:left}
+#board li{display:flex;gap:8px;padding:4px 8px;border-radius:8px}
+#board li.me{background:#ffd23f40}
+#board li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(20,15,10,.35) 100%)}
+#mute{position:fixed;z-index:20;top:max(64px,calc(env(safe-area-inset-top) + 54px));right:12px;width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;background:#0008;color:#fff;border-color:#fff5}
+</style>
+</head>
+<body>
+<div id="fx"></div>
+<div id="flash"></div>
+<div id="say" hidden><b></b><span></span></div>
+<div id="win" hidden><b data-t="win1"></b><span data-t="win2"></span></div>
+<div id="cd" hidden></div>
+<button id="skip" class="ghost" hidden data-t="skip"></button>
+<div id="hud" hidden><span id="hSpd"></span><span id="hScore"></span><span id="hFall"></span></div>
+<div id="bar" hidden><i></i></div>
+<div class="sheet" id="start">
+  <h1>Save My Boss</h1>
+  <div class="row"><button data-l="th">ไทย</button><button data-l="en">English</button></div>
+  <div class="opt"><span data-t="tod"></span><div class="row"><button data-tod="0" class="sm" data-t="day"></button><button data-tod="1" class="sm" data-t="night"></button></div></div>
+  <div class="opt"><span data-t="musicLabel"></span><div class="row"><button data-music="0" class="sm" data-t="musicEpic"></button><button data-music="1" class="sm" data-t="musicArcade"></button></div></div>
+  <input id="name" maxlength="14" autocomplete="off">
+  <div class="opt"><span data-t="gender"></span><div class="row"><button data-g="m" class="sm" data-t="male"></button><button data-g="f" class="sm" data-t="female"></button></div></div>
+  <div class="opt"><span data-t="skin"></span><div class="row" id="swSkin"></div></div>
+  <div class="opt"><span data-t="shirt"></span><div class="row" id="swShirt"></div></div>
+  <div class="opt"><span data-t="bottom"></span><div class="row" id="swBot"></div></div>
+  <div class="opt"><span data-t="hair"></span><div class="row" id="swHair"></div></div>
+  <div class="opt"><span data-t="acc"></span><div class="row"><button data-a="0" class="sm" data-t="a0"></button><button data-a="1" class="sm" data-t="a1"></button><button data-a="2" class="sm" data-t="a2"></button></div></div>
+  <details class="guide">
+    <summary data-t="guideTitle"></summary>
+    <h3 data-t="guidePlayHead"></h3>
+    <p data-t="guideMove"></p>
+    <p data-t="guideAvoid"></p>
+    <p data-t="guideCollect"></p>
+    <h3 data-t="guideScoreHead"></h3>
+    <p class="good" data-t="guidePlus"></p>
+    <p class="bad" data-t="guideMinus"></p>
+    <p data-t="guideBonus"></p>
+    <p data-t="guideTip"></p>
+  </details>
+  <p class="small" data-t="how"></p>
+  <button id="go" data-t="go"></button>
+</div>
+<div class="panel" id="result" hidden>
+  <img id="cardImg" alt="Save My Boss">
+  <div class="row"><button id="save" class="green" data-t="save"></button><button id="share" class="ghost" data-t="share"></button></div>
+  <div id="lb">
+    <b id="scoreT"></b>
+    <p id="lbAsk" data-t="ask"></p>
+    <div class="row" id="lbBtns"><button id="post" class="green" data-t="post"></button><button id="skipScore" class="ghost" data-t="skipScore"></button></div>
+    <p id="lbmsg"></p>
+    <ol id="board"></ol>
+  </div>
+  <input id="msg" maxlength="70">
+  <div class="row" id="sugs"></div>
+  <button id="again" class="ghost" data-t="again"></button>
+  <p class="small" data-t="hint"></p>
+</div>
+<button id="mute" aria-label="sound"></button>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- Text ---------- */
+const T = {
+  th: { name: 'ชื่อของคุณ', go: 'เริ่มวิ่ง!', how: 'กดค้างซ้าย/ขวาของจอ (หรือปุ่ม ← →) เพื่อหลบ ระวังรถสวน แมว และทางโค้งที่เหวี่ยงตัว!', kmh: 'กม./ชม.', defName: 'ลูกน้องไร้ชื่อ', boss: 'หัวหน้า', falls: 'หัวหน้าล้ม', top: 'ความเร็วสูงสุด', share: 'แชร์', save: '💾 บันทึกรูป', again: 'เล่นใหม่', hint: 'บนมือถือกดค้างที่รูปเพื่อบันทึกได้', tag: 'ลูกน้องชน! รอดมาได้ {t}', b0: 'หัวหน้า|รอดตาย!', bN: 'หัวหน้า|ล้ม!',
+    guideTitle: '📖 วิธีการเล่นและเหรียญ $BOSS', guidePlayHead: 'วิธีการเล่น', guideMove: '• กดค้างด้านซ้ายหรือขวาของจอเพื่อบังคับลูกน้องให้เลี้ยว (คีย์บอร์ดใช้ปุ่ม ← →)', guideAvoid: '• หลบสิ่งกีดขวาง รถสวน และแมว อย่าให้ลูกน้องหรือหัวหน้าชน และระวังทางโค้งที่เหวี่ยงตัว', guideCollect: '• วิ่งเก็บแก้วเครื่องดื่มระหว่างทางเพื่อรับเหรียญ $BOSS เพิ่ม', guideScoreHead: 'วิธีได้เหรียญ $BOSS', guidePlus: '＋ เก็บเครื่องดื่ม: +100 $BOSS ต่อแก้ว', guideMinus: '－ ลูกน้องชนสิ่งกีดขวาง/รถ/แมว: เกมจบทันที (−150 $BOSS) • หัวหน้าล้มหรือชน: −350 $BOSS ต่อครั้ง', guideBonus: '＋ โบนัส: ความเร็วสูงสุดทุก 1 กม./ชม. ให้ 5 $BOSS และเวลาที่จบเร็วกว่า 110 วินาที ให้เพิ่มวินาทีละ 10 $BOSS', guideTip: 'เหรียญ $BOSS รวม = เก็บเครื่องดื่ม − หักจากการชน + โบนัส (ต่ำสุด 0) • จำนวนเหรียญไม่จำกัด สะได้เรื่อยๆ ทุกรอบ', tod: 'ช่วงเวลา', day: '☀️ กลางวัน', night: '🌙 กลางคืน', musicLabel: 'เพลง', musicEpic: '⚡ เท่ ๆ ตื่นเต้น', musicArcade: '🔥 มันส์ ๆ ลุ้น ๆ', win1: 'ลูกน้องวิ่งชน', win2: 'รอดมาได้ ใช้เวลา', over1: 'ลูกน้องวิ่งชน', over2: 'รอดมาได้ ใช้เวลา', skip: 'ข้าม ›', drinkL: 'เครื่องดื่ม', cups: 'แก้ว', times: 'ครั้ง', hitsL: 'ชนเอง', bonusL: 'โบนัสความเร็ว', goT: 'ลุย!',
+    score: 'เหรียญ $BOSS', ask: 'ต้องการบันทึกเหรียญ $BOSS ลงสถิติไหม?', post: '🏆 บันทึก $BOSS', skipScore: 'ไม่บันทึก', lbWait: 'กำลังบันทึก...',
+    lbSaved: 'บันทึกแล้ว! คุณได้อันดับที่ {r} จาก {n}', lbBest: 'เหรียญ $BOSS เดิมของคุณสูงกว่า ยังอยู่อันดับที่ {r} จาก {n}', lbSkip: 'ไม่ได้บันทึกเหรียญ $BOSS รอบนี้', lbG: '(อันดับโลก)', lbL: '(สถิติในเครื่องนี้)',
+    gender: 'ตัวละคร', male: 'ชาย', female: 'หญิง', skin: 'สีผิว', shirt: 'เสื้อ', bottom: 'กางเกง/กระโปรง', hair: 'ผม', acc: 'ของเสริม', a0: 'ไม่มี', a1: 'หมอนรองคอ', a2: 'แว่นพิกเซล',
+    toBoss: 'ถึงหัวหน้า', msgPh: 'พิมพ์ข้อความถึงหัวหน้า...', msgDef: '{me}อยากพูดอะไรบางอย่าง แต่กลัวโดนไล่ออก',
+    sug: ['ขอเงินเดือนขึ้น{k}', 'ขอพักร้อน 30 วัน{k}', 'ลาออก{k}... ล้อเล่น{k}'],
+    shareT: '{p} สำเร็จ! ลากหัวหน้าวิ่ง หัวหน้าล้ม {n} ครั้ง ความเร็ว {v} กม./ชม. ได้เหรียญ $BOSS {s} #SaveMyBoss',
+    verd: [
+      ['หัวหน้าไม่ล้มเลยสักครั้ง… {p} วิ่งช้าไปหรือเปล่า', 'หัวหน้ารอดทุกอย่าง แต่จะหักเงินเดือน {p} อยู่ดี', 'ไม่มีใครล้ม หัวหน้าเลยบ่นว่าเบื่อ', 'ฉันกำลังพิจารณาเงินเดือนแกอยู่... ว่าจะลดเท่าไหร่ดี'],
+      ['หัวหน้าล้ม {n} ครั้ง บอกว่ายังไหว แต่หลังไม่ไหว', '{p} ทำหัวหน้าล้ม {n} ครั้ง ได้ขึ้นเงินเดือน 0 บาท', 'หัวหน้าล้ม {n} ครั้ง งานยังไม่พังนะ (มั้ง)', 'งานนี้ใช้มือทำหรอ', 'เหลือเชื่อ ยังรอดชีวิต', 'ฉันกำลังพิจารณาเงินเดือนแกอยู่'],
+      ['ขอหาลูกน้องใหม่', 'งานนี้ใช้มือทำหรอ', 'เหลือเชื่อ ยังรอดชีวิต', 'ลูกน้องที่ดีคือลูกน้องใหม่', 'ทำงานแบบนี้ อย่าเรียกว่าทำงานเลย เรียกว่าสร้างภาระให้', 'จ้างมาแก้ปัญหา ไม่ได้จ้างมาเพิ่มปัญหา', 'ถ้าทำได้แค่นี้ เดี๋ยวฉันเรียกเด็กฝึกงานมาทำแทนยังจะดีกว่า', 'ถ้ายังทำงานชุ่ยๆ แบบนี้อีก เตรียมเขียนใบลาออกรอไว้ได้เลย', 'ล้มไป {n} ครั้ง ฉันกำลังพิจารณาเงินเดือนแกอยู่... ในทางลบ', 'ทำงานมา 20 ปี ไม่เคยเห็นใครทำหัวหน้าล้มเก่งเท่านี้'],
+    ] },
+  en: { name: 'Your name', go: 'Start running!', how: 'Hold left/right side of the screen (or ← →) to dodge cars, cats and sharp curves!', kmh: 'km/h', defName: 'Nameless Intern', boss: 'BOSS', falls: 'Boss falls', top: 'Top speed', share: 'Share', save: '💾 Save image', again: 'Play again', hint: 'On mobile, long-press the image to save it', tag: 'RUNNER CRASHED! SURVIVED {t}', b0: 'BOSS|SURVIVED!', bN: 'BOSS|DOWN!',
+    guideTitle: '📖 How to play & earn $BOSS', guidePlayHead: 'How to play', guideMove: '• Hold the left or right side of the screen to steer (keyboard: ← →).', guideAvoid: '• Dodge obstacles, oncoming cars and cats. Avoid collisions with both the runner and the boss, and watch out for sharp curves.', guideCollect: '• Collect drink cups along the road to earn extra $BOSS coins.', guideScoreHead: 'How to earn $BOSS', guidePlus: '＋ Each drink collected: +100 $BOSS', guideMinus: '－ Runner hits an obstacle/car/cat: game over instantly (−150 $BOSS) • Boss falls or crashes: −350 $BOSS each', guideBonus: '＋ Bonus: 5 $BOSS for every 1 km/h of top speed, plus 10 $BOSS for each second finished under 110 seconds.', guideTip: 'Total $BOSS = drinks − collision penalties + bonuses (minimum: 0). Supply is unlimited — keep earning every run.', tod: 'Time', day: '☀️ Day', night: '🌙 Night', musicLabel: 'Music', musicEpic: '⚡ Epic Cinematic', musicArcade: '🔥 Fast Arcade', win1: 'Runner crashed', win2: 'Survived for', over1: 'Runner crashed', over2: 'Survived for', skip: 'Skip ›', drinkL: 'Drinks', cups: 'cups', times: 'times', hitsL: 'Own hits', bonusL: 'Speed bonus', goT: 'GO!',
+    score: '$BOSS coins', ask: 'Save your $BOSS coins to the ranking?', post: '🏆 Save $BOSS', skipScore: 'Don\u2019t save', lbWait: 'Saving...',
+    lbSaved: 'Saved! You are rank {r} of {n}', lbBest: 'Your earlier $BOSS balance is higher. Still rank {r} of {n}', lbSkip: '$BOSS not saved this time', lbG: '(world ranking)', lbL: '(this device)',
+    gender: 'Character', male: 'Male', female: 'Female', skin: 'Skin', shirt: 'Shirt', bottom: 'Bottom', hair: 'Hair', acc: 'Extra', a0: 'None', a1: 'Neck pillow', a2: 'Pixel sunglasses',
+    toBoss: 'To the boss', msgPh: 'Type a message to your boss...', msgDef: 'I wanted to say something, but I\u2019m scared of being fired.',
+    sug: ['I want a raise', 'Vacation. 30 days. Now.', 'I quit... just kidding'],
+    shareT: '{p} succeeded! Boss fell {n} times at {v} km/h. Earned {s} $BOSS coins #SaveMyBoss',
+    verd: [
+      ['The boss never fell once... was {p} running too slow?', 'Boss survived everything, will still cut {p}\u2019s pay', 'Nobody fell. The boss is bored.', 'I\u2019m reviewing your salary right now... deciding how much to cut.'],
+      ['Boss fell {n} times. Says he\u2019s fine. His back disagrees.', '{p} dropped the boss {n} times. Raise: $0.', 'Boss fell {n} times. The work is not ruined (probably).', 'Did you do this job with your bare hands?', 'Unbelievable. Still alive.', 'I\u2019m reviewing your salary right now.'],
+      ['I\u2019m going to find a new employee.', 'Did you do this job with your bare hands?', 'Unbelievable. Still alive.', 'The best employee is a NEW employee.', 'Work like this isn\u2019t work. It\u2019s creating a burden.', 'I hired you to solve problems, not add more.', 'If this is all you can do, an intern would do better.', 'Keep up the sloppy work and start writing your resignation letter.', 'Fell {n} times. I\u2019m reviewing your salary... downward.', '20 years in this company. Nobody has dropped the boss this well.'],
+    ] },
+};
+const L = {
+  th: {
+    start: [['b', '{n}! สายแล้ว ไวๆหน่อย!'], ['b', 'ส่งงานไม่ทัน ฉันจะไล่แกออก!'], ['e', 'หัวหน้า{k} {me}ใส่รองเท้าแตะนะ'], ['e', '{me}แค่ลงมาซื้อกาแฟ...'], ['e', 'อดทนไว้หัวหน้า เดี๋ยว{me}พาไปเอง!']],
+    win: [['b', 'ทันพอดี! ฉันจะขึ้นเงินเดือนแก!'], ['b', 'สำเร็จ! ฉันจะรายงานว่าเป็นผลงานฉัน'], ['e', 'สำเร็จแล้ว{k}หัวหน้า! ขอโบนัสด้วย{k}']],
+    dodge: [['b', 'ทำดีมาก ฉันจะขึ้นเงินเดือนแก!'], ['b', 'ทำได้ดี!'], ['b', 'ฉันยังไหว!'], ['b', 'เก่งมาก เดี๋ยวฉันเอาไปรายงานว่าเป็นผลงานฉัน'], ['b', 'นั่นแหละ! เห็น KPI ไหม!'], ['b', 'ฉันกำลังพิจารณาเงินเดือนแกอยู่... ท่าทางจะได้ขึ้น'], ['e', 'เอาอยู่!'], ['e', 'เอาอยู่{k}หัวหน้า!'], ['e', 'ปลอดภัยไว้ก่อน{k}!'], ['e', 'เฉียดมาก! ค่าโอทีอยู่ไหน'], ['e', 'ขอเงินเดือนขึ้น{k}!'], ['e', '{me}ควรได้โบนัสหลบสิ่งกีดขวาง']],
+    bossHit: [['b', 'โอ้ยงานฉันจะพังไหม!'], ['b', 'โอ้ยหลังฉัน!'], ['b', 'เอกสารฉัน! เอกสารฉัน!'], ['b', 'แว่นฉัน! แว่นฉัน!'], ['b', 'ฉันจะไล่แกออก!!'], ['b', 'ฉันกำลังพิจารณาเงินเดือนแกอยู่ ตอนนี้ลดลงแล้ว!'], ['b', 'บันทึกไว้ เดี๋ยวคุยในห้องประชุม'], ['b', 'ไหว! ...ขอเก้าอี้ใหม่ด้วย'], ['e', 'อดทนไว้หัวหน้า!'], ['e', 'เหลือเชื่อ หัวหน้ายังรอดชีวิต'], ['e', 'ใครผูกเชือกเนี่ย... อ๋อ {me}เอง'], ['e', 'หัวหน้ายังไหวใช่ไหม{q}']],
+    stumble: [['e', 'โอ๊ย! เข่า{me}'], ['e', 'ขอลาป่วยย้อนหลัง{k}'], ['e', 'ทำไมถนนมีของเยอะจัง'], ['e', 'นี่นับเป็นอุบัติเหตุจากการทำงานไหม{q}'], ['b', 'ไวๆ! อย่าหยุด!'], ['b', 'งานฉันจะพังไหมเนี่ย!'], ['b', 'งานนี้ใช้มือทำหรอ!'], ['b', 'จ้างมาแก้ปัญหา ไม่ได้จ้างมาเพิ่มปัญหา!'], ['b', 'ถ้ายังชุ่ยแบบนี้ เตรียมเขียนใบลาออกไว้เลย!']],
+    fast: [['b', 'เร็วอีก! ฉันชอบ!'], ['b', 'นี่แหละพนักงานดีเด่น!'], ['e', '{me}วิ่งเร็วกว่าตอนเลิกงานอีก'], ['e', '{me}ได้ยินเสียงล้อเก้าอี้ตามหลังมา'], ['e', 'เอาอยู่... เอาอยู่... ไม่อยู่แล้ว{k}']],
+    idle: [['b', 'สายแล้ว ไวๆหน่อย!'], ['b', 'ฉันนั่งสบายมาก ขอบใจ!'], ['b', 'เร่งอีกนิด ลูกค้ารออยู่!'], ['b', 'ระวังกาแฟฉันหก!'], ['b', 'ทำดีมาก ฉันจะขึ้นเงินเดือนแก (ปีหน้า)'], ['b', 'ฉันกำลังพิจารณาเงินเดือนแกอยู่นะ'], ['b', 'ลูกน้องที่ดีคือลูกน้องใหม่... ล้อเล่น (มั้ง)'], ['e', 'อดทนไว้หัวหน้า ใกล้ถึงแล้ว'], ['e', 'ขอพักร้อน{k}'], ['e', 'เรื่องนี้ไม่อยู่ใน JD นะ{k}'], ['e', 'หัวหน้านั่งสบายไหม{q}']],
+    car: [['b', 'รถ!! รถมา!!'], ['b', 'ฉันยังไม่ได้ทำประกันชีวิต!'], ['e', 'รถสวนมา! เอาอยู่!'], ['e', 'หลบก่อน! ค่อยลาป่วย!']],
+    cat: [['e', 'แมว! ขอทางหน่อยเหมียว'], ['b', 'แมวใครเนี่ย!'], ['e', 'เหมียวว... ขอโทษ{k}'], ['b', 'ระวังแมว! ฉันแพ้ขนแมว!']],
+    introA: [['b', '{n}! ฟังให้ดี! ส่งงานลูกค้าเก้าโมงนี้ ถ้าไม่ทัน ฉันจะไล่แกออก!'], ['b', '{n}! เอางานไปส่งลูกค้าเดี๋ยวนี้! ฉันไม่ต้องการข้ออ้าง!'], ['b', 'ฉันเป็นหัวหน้า ฉันสั่ง แกวิ่ง! เข้าใจไหม {n}!']],
+    introB: [['b', 'แล้วก็... ลากฉันไปด้วย ฉันไม่มีเวลาเดิน!'], ['b', 'ระวังกาแฟฉันหกด้วย! ไปเลย!'], ['b', 'วิ่งสิ! ยังยืนทำอะไรอยู่!']],
+    introE: [['e', 'รับทราบ{k}หัวหน้า... {me}ใส่รองเท้าแตะอยู่นะ{k}'], ['e', '{me}แค่ลงมาซื้อกาแฟ... ไม่ใช่เหรอ{k}'], ['e', 'เอาอยู่{k}! ขอโบนัสด้วยนะ{k}']],
+    drink: [['e', 'กาแฟ! ได้พลังแล้ว!'], ['e', 'ชาไทยเย็น! ชื่นใจ!'], ['b', 'เอามาให้ฉันบ้างสิ!'], ['e', 'ขอคาเฟอีนหน่อย{k}'], ['e', 'ชาไทยแก้วนี้ขอหักจากเงินเดือนไหม{q}']],
+  },
+  en: {
+    start: [['b', '{n}! You\u2019re late. Hurry up!'], ['b', 'Deliver on time or you\u2019re fired!'], ['e', 'Boss, I\u2019m wearing flip-flops.'], ['e', 'Hang in there, boss. I\u2019ve got you!']],
+    win: [['b', 'Just in time! I\u2019ll give you a raise!'], ['b', 'Success! I\u2019ll report it as my achievement.'], ['e', 'We made it, boss! Bonus, please.']],
+    dodge: [['b', 'Great job! I\u2019ll give you a raise!'], ['b', 'Well done!'], ['b', 'See? That\u2019s what KPIs are for!'], ['b', 'I\u2019m reviewing your salary right now... looking good.'], ['e', 'I\u2019ve got this!'], ['e', 'Too close! Where\u2019s my overtime?'], ['e', 'I deserve a dodging bonus.']],
+    bossHit: [['b', 'My back!'], ['b', 'My glasses! My glasses!'], ['b', 'You\u2019re FIRED!!'], ['b', 'I\u2019m reviewing your salary right now. It just went down!'], ['b', 'I\u2019m fine! ...Get me a new chair.'], ['e', 'Unbelievable. Boss is still alive.'], ['e', 'Who tied this rope... oh, me.'], ['e', 'Still good, boss?']],
+    stumble: [['e', 'Ow! My knee!'], ['e', 'Is this a workplace accident?'], ['b', 'Hurry! Don\u2019t stop!'], ['b', 'Did you do this with your hands?!'], ['b', 'I hired you to solve problems, not add more!'], ['b', 'Keep this up and start writing your resignation!']],
+    fast: [['b', 'Faster! I love it!'], ['b', 'Employee of the month!'], ['e', 'I run faster than at quitting time.']],
+    idle: [['b', 'You\u2019re late. Hurry!'], ['b', 'Careful, don\u2019t spill my coffee!'], ['b', 'I\u2019m reviewing your salary right now.'], ['b', 'The best employee is a new employee... kidding. (Maybe.)'], ['e', 'Almost there, boss.'], ['e', 'This isn\u2019t in my job description.']],
+    car: [['b', 'CAR!! CAR!!'], ['e', 'Oncoming car! I\u2019ve got this!']],
+    cat: [['e', 'Cat! Excuse me, kitty!'], ['b', 'Whose cat is this?!'], ['b', 'I\u2019m allergic to cats!']],
+    introA: [['b', '{n}! Listen up! Client delivery is at 9 AM. Miss it and you\u2019re fired!'], ['b', '{n}! Take the work to the client NOW! No excuses!'], ['b', 'I\u2019m the boss. I give orders, you run! Understood, {n}?!']],
+    introB: [['b', 'And... drag me along. I have no time to walk!'], ['b', 'Don\u2019t spill my coffee! Now GO!'], ['b', 'Run! Why are you still standing?!']],
+    introE: [['e', 'Yes, boss... I\u2019m wearing flip-flops.'], ['e', 'I only came down for coffee... right?'], ['e', 'I\u2019ve got this! Bonus please.']],
+    drink: [['e', 'Coffee! Power up!'], ['e', 'Thai iced tea! Refreshing!'], ['b', 'Bring one for me too!'], ['e', 'A little caffeine, please.'], ['e', 'Is this tea deducted from my salary?']],
+  },
+};
+let lang = 'th';
+const SKIN = [0xf1c9a5, 0xe0ac85, 0xc68a62, 0x8d5a3b];
+const SHIRT = [0xffffff, 0x9ec5ee, 0xf4a6c0, 0x2b2b2e, 0xb8e0c0], BOT = [0x2b3348, 0x1a1a1a, 0x8b7a5a, 0x7a3f4a], HAIR = [0x1a1410, 0x5a3a22, 0xc9a24a, 0xb53a3a];
+const cfg = { g: 'm', skin: 0, shirt: 0, bot: 0, hair: 0, acc: 0, night: false };
+try { lang = localStorage.getItem('smb-lang') || 'th'; $('name').value = localStorage.getItem('smb-name') || ''; Object.assign(cfg, JSON.parse(localStorage.getItem('smb-cfg3') || '{}')); if (cfg.acc === 2) cfg.acc = 0; else if (cfg.acc === 3) cfg.acc = 2; } catch (e) {}
+const fmt = (s) => { const f = cfg.g === 'f'; return s.replace(/\{me\}/g, f ? 'หนู' : 'ผม').replace(/\{k\}/g, f ? 'ค่ะ' : 'ครับ').replace(/\{q\}/g, f ? 'คะ' : 'ครับ').replace(/\{n\}/g, window.S ? S.name : ''); };
+
+/* ---------- Sound: music + effects (Web Audio) ---------- */
+const Snd = (() => {
+  let ctx = null, master = null, nb = null, step = 0, nextT = 0, bpm = 124, drums = 1, muted = false, musicMode = 0;
+  try { muted = localStorage.getItem('smb-mute') === '1'; musicMode = +(localStorage.getItem('smb-music') || 0); } catch (e) {}
+  const VOL = 0.6, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const ROOT = [36, 33, 29, 31], CHORD = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+  const LEAD = [72,0,76,0,79,0,76,0, 84,0,79,0,76,0,74,0, 72,0,76,0,81,0,76,0, 72,0,76,0,79,0,0,0, 77,0,81,0,84,0,81,0, 77,0,81,0,84,0,86,0, 83,0,79,0,74,0,79,0, 83,0,86,0,84,0,83,0];
+  function tone(f, t, dur, type, vol, fEnd) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(t, dur, vol, type, f) {
+    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = nb; fl.type = type; fl.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05);
+  }
+  function play(i, t) {
+    const bar = Math.floor(i / 16), s = i % 16, d = 60 / bpm / 4;
+    if (musicMode === 0) {
+      // EPIC CINEMATIC: wide sustained chords, pulsing low synth and dramatic arpeggio.
+      const roots = [36, 33, 29, 31], chords = [[60,64,67], [57,60,64], [53,57,60], [55,59,62]];
+      const arp = [72,0,76,0,79,0,84,0, 79,0,76,0,84,0,88,0];
+      if (s === 0 || s === 8) tone(hz(roots[bar] - 12), t, d * 7.5, 'sine', 0.16);
+      if (s === 0) chords[bar].forEach((m, j) => tone(hz(m), t + j * 0.018, d * 15, 'sawtooth', 0.025));
+      if (s % 4 === 0) tone(hz(roots[bar] + 12), t, d * 3.5, 'triangle', 0.12);
+      if (s % 2 === 0 && arp[s]) tone(hz(arp[s] + (bar === 3 ? 2 : 0)), t, d * 2.4, 'triangle', 0.075);
+      if (s === 0 || s === 8) noise(t, 0.22, 0.12, 'lowpass', 180);
+      if (s === 4 || s === 12) noise(t, 0.12, 0.09, 'bandpass', 1200);
+      if (s % 4 === 2) tone(hz(roots[bar] + 19), t, d * 1.8, 'sine', 0.045);
+    } else {
+      // FAST ARCADE: punchy four-on-the-floor kick, snare/clap, driving bass and bright hook.
+      const roots = [36, 33, 29, 31], hook = [72,76,79,84, 79,76,74,76, 72,76,81,84, 81,79,76,74];
+      if (s % 4 === 0) tone(155, t, 0.2, 'sine', 0.75, 38);
+      if (s === 4 || s === 12) { noise(t, 0.13, 0.28, 'bandpass', 1900); tone(185, t, 0.07, 'triangle', 0.18); }
+      if (s % 2 === 1) noise(t, 0.035, 0.085, 'highpass', 6500);
+      if (s % 2 === 0) tone(hz(roots[bar] + (s % 4 ? 12 : 0)), t, d * 1.7, 'sawtooth', 0.075);
+      if (s % 4 === 2) [60,64,67].forEach((m) => tone(hz(m + (bar === 1 ? -3 : bar === 2 ? -7 : 0)), t, d * 1.2, 'triangle', 0.035));
+      if (hook[s]) tone(hz(hook[s] + (bar === 3 ? 2 : 0)), t, d * 1.45, 'square', 0.045);
+    }
+  }
+  function tick() {
+    if (!ctx || ctx.state !== 'running') return;
+    if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
+    while (nextT < ctx.currentTime + 0.15) { play(step, nextT); nextT += 60 / bpm / 4; step = (step + 1) % 64; }
+  }
+  const FX = {
+    thud() { const t = ctx.currentTime; tone(140, t, 0.3, 'sine', 0.9, 38); noise(t, 0.2, 0.6, 'lowpass', 500); },
+    crash() { const t = ctx.currentTime; noise(t, 0.55, 0.8, 'bandpass', 1400); noise(t, 0.3, 0.6, 'lowpass', 300); tone(320, t, 0.35, 'square', 0.15, 70); tone(900, t + 0.03, 0.2, 'triangle', 0.12, 300); },
+    honk() { const t = ctx.currentTime; tone(392, t, 0.4, 'square', 0.12); tone(494, t, 0.4, 'square', 0.1); },
+    oof() { const t = ctx.currentTime; tone(260, t, 0.28, 'triangle', 0.35, 110); },
+    pick() { const t = ctx.currentTime; tone(880, t, 0.1, 'square', 0.12); tone(1320, t + 0.07, 0.16, 'square', 0.12); },
+    beep() { const t = ctx.currentTime; tone(660, t, 0.18, 'square', 0.14); },
+    go() { const t = ctx.currentTime; tone(990, t, 0.5, 'square', 0.16); tone(1320, t + 0.12, 0.4, 'square', 0.1); },
+    meow() { const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(600, t); o.frequency.linearRampToValueAtTime(950, t + 0.18); o.frequency.linearRampToValueAtTime(540, t + 0.5);
+      f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 3;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.6); },
+    win() { const t = ctx.currentTime; [72, 76, 79, 84].forEach((m, i) => tone(hz(m), t + i * 0.12, 0.35, 'square', 0.12)); },
+  };
+  return {
+    start() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        ctx = new AC();
+        const comp = ctx.createDynamicsCompressor();
+        master = ctx.createGain(); master.gain.value = muted ? 0 : VOL;
+        master.connect(comp); comp.connect(ctx.destination);
+        nb = ctx.createBuffer(1, ctx.sampleRate * 0.6, ctx.sampleRate);
+        const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        setInterval(tick, 25);
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+    },
+    resume() { if (ctx) ctx.resume(); },
+    pause() { if (ctx) ctx.suspend(); },
+    set(b, dr) { bpm = musicMode === 0 ? Math.max(92, b * 0.78) : Math.max(138, b); drums = dr; },
+    setMusic(mode) { musicMode = mode ? 1 : 0; step = 0; nextT = ctx ? ctx.currentTime + 0.04 : 0; try { localStorage.setItem('smb-music', String(musicMode)); } catch (e) {} },
+    get musicMode() { return musicMode; },
+    sfx(n) { if (ctx && ctx.state === 'running' && FX[n]) FX[n](); },
+    toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : VOL; try { localStorage.setItem('smb-mute', muted ? '1' : '0'); } catch (e) {} },
+    get muted() { return muted; },
+  };
+})();
+addEventListener('pointerdown', () => Snd.start());
+addEventListener('keydown', () => Snd.start());
+document.addEventListener('visibilitychange', () => (document.hidden ? Snd.pause() : Snd.resume()));
+const muteBtn = $('mute'), syncMute = () => (muteBtn.textContent = Snd.muted ? '🔇' : '🔊');
+syncMute(); muteBtn.onclick = () => { Snd.toggle(); syncMute(); };
+function syncMusicButtons() {
+  document.querySelectorAll('[data-music]').forEach((b) => {
+    const active = +b.dataset.music === Snd.musicMode;
+    b.classList.toggle('ghost', !active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+document.querySelectorAll('[data-music]').forEach((b) => (b.onclick = () => {
+  Snd.setMusic(+b.dataset.music);
+  syncMusicButtons();
+  Snd.start();
+}));
+
+
+/* ---------- Renderer / scene / lights ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.className = 'game';
+document.body.prepend(renderer.domElement);
+const gc = renderer.domElement;
+const ANISO = renderer.capabilities.getMaxAnisotropy();
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdde7ee, 60, 260);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 420);
+const hemi = new THREE.HemisphereLight(0xfff4e6, 0x8a8072, 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe8c8, 1.0);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.radius = 3;
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 120 }); sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun); scene.add(sun.target);
+const pLight = new THREE.PointLight(0xffd29a, 0, 36, 2); scene.add(pLight);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const skyTex = (stops) => { const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); stops.forEach(([p, col]) => gr.addColorStop(p, col)); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); return new THREE.CanvasTexture(c); };
+const SKY_DAY = skyTex([[0, '#5d9fd9'], [0.5, '#a9cfee'], [1, '#e6eef2']]);
+const SKY_NIGHT = skyTex([[0, '#02050f'], [0.55, '#0c1630'], [1, '#262a45']]);
+
+const MC = {};
+const M = (c) => MC[c] || (MC[c] = new THREE.MeshLambertMaterial({ color: c }));
+const MB = (c) => new THREE.MeshBasicMaterial({ color: c });
+function mesh(geo, c, x, y, z, p, mat) { const m = new THREE.Mesh(geo, mat || M(c)); m.position.set(x, y, z); m.castShadow = true; if (p) p.add(m); return m; }
+const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+// Soft bevelled boxes: keeps the original proportions while removing the sharp voxel-like edges.
+const RB = (w, h, d, r) => {
+  const bevel = Math.min(r || Math.min(w, h, d) * 0.16, w * 0.22, h * 0.22, d * 0.22);
+  const sh = new THREE.Shape();
+  sh.moveTo(-w/2 + bevel, -h/2);
+  sh.lineTo(w/2 - bevel, -h/2); sh.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + bevel);
+  sh.lineTo(w/2, h/2 - bevel); sh.quadraticCurveTo(w/2, h/2, w/2 - bevel, h/2);
+  sh.lineTo(-w/2 + bevel, h/2); sh.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - bevel);
+  sh.lineTo(-w/2, -h/2 + bevel); sh.quadraticCurveTo(-w/2, -h/2, -w/2 + bevel, -h/2);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, d - bevel * 2), bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: bevel * 0.48, bevelThickness: bevel * 0.48, curveSegments: 8 });
+  geo.translate(0, 0, -d/2 + bevel * 0.52); geo.computeVertexNormals(); return geo;
+};
+const Sp = (r, a = 18, b = 14) => new THREE.SphereGeometry(r, a, b);
+const Cy = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
+
+/* ---------- Curved road math ---------- */
+const FIN = 2400, S0 = -80, S1 = FIN + 330;
+function cx(s) { if (s < 40) return 0; const t = Math.min(1, (s - 40) / 180), r = t * t * (3 - 2 * t); return r * (17 * Math.sin(s / 105 + 0.6) + 7 * Math.sin(s / 43 + 2.1)); }
+const slope = (s) => cx(s + 0.5) - cx(s - 0.5);
+const curv = (s) => cx(s + 1) - 2 * cx(s) + cx(s - 1);
+const yaw = (s) => -Math.atan(slope(s));
+function P(s, off, y, out) { const t = slope(s), k = 1 / Math.sqrt(1 + t * t); return (out || new THREE.Vector3()).set(cx(s) + off * k, y, -s + off * t * k); }
+
+function ribbon(a, b, mat, s0, s1, step, ru, rv) {
+  const n = Math.ceil((s1 - s0) / step), pos = new Float32Array((n + 1) * 6), uv = new Float32Array((n + 1) * 4), idx = [], v = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const s = Math.min(s1, s0 + i * step);
+    P(s, a[0], a[1], v); pos[i * 6] = v.x; pos[i * 6 + 1] = v.y; pos[i * 6 + 2] = v.z;
+    P(s, b[0], b[1], v); pos[i * 6 + 3] = v.x; pos[i * 6 + 4] = v.y; pos[i * 6 + 5] = v.z;
+    uv[i * 4] = 0; uv[i * 4 + 1] = s / rv; uv[i * 4 + 2] = ru; uv[i * 4 + 3] = s / rv;
+    if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
+}
+const dm = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _sc = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
+function inst(geo, mat, list, shadow) { // item: [s, off, y, sx, sy, sz, color, rotX]
+  const m = new THREE.InstancedMesh(geo, mat, list.length);
+  list.forEach((it, i) => {
+    P(it[0], it[1], it[2], _p); _q.setFromEuler(_e.set(it[7] || 0, yaw(it[0]), 0, 'YXZ')); _sc.set(it[3] || 1, it[4] || 1, it[5] || 1);
+    dm.compose(_p, _q, _sc); m.setMatrixAt(i, dm); if (it[6] != null) m.setColorAt(i, _c.set(it[6]));
+  });
+  m.frustumCulled = false; m.castShadow = !!shadow; scene.add(m); return m;
+}
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; return t; };
+
+/* ---------- Road, sidewalks, markings ---------- */
+const asphalt = canvasTex(256, 256, (g) => {
+  g.fillStyle = '#3b3e43'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) { const l = Math.random(); g.fillStyle = l < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.18)'; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+  for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 20 + Math.random() * 30, 10 + Math.random() * 20, Math.random() * 3, 0, 6.3); g.fill(); }
+});
+ribbon([-7, 0], [7, 0], new THREE.MeshLambertMaterial({ map: asphalt, side: THREE.DoubleSide }), S0, S1, 2, 2, 7);
+const tiles = canvasTex(128, 128, (g) => { g.fillStyle = '#cfc8bb'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); } g.fillStyle = '#aaa294'; g.fillRect(0, 0, 128, 3); g.fillRect(0, 0, 3, 128); g.fillRect(0, 63, 128, 2); g.fillRect(63, 0, 2, 128); });
+const walkMat = new THREE.MeshLambertMaterial({ map: tiles, side: THREE.DoubleSide });
+ribbon([-13, 0.15], [-7, 0.15], walkMat, S0, S1, 2, 3, 2);
+ribbon([7, 0.15], [13, 0.15], walkMat, S0, S1, 2, 3, 2);
+const curbMat = new THREE.MeshLambertMaterial({ color: 0xb9b5ab, side: THREE.DoubleSide });
+ribbon([-7, 0], [-7, 0.15], curbMat, S0, S1, 2, 1, 1); ribbon([7, 0], [7, 0.15], curbMat, S0, S1, 2, 1, 1);
+const groundMat = new THREE.MeshLambertMaterial({ color: 0x8f8c84, side: THREE.DoubleSide });
+ribbon([-90, 0.12], [-13, 0.12], groundMat, S0, S1, 4, 1, 1); ribbon([13, 0.12], [90, 0.12], groundMat, S0, S1, 4, 1, 1);
+const lineMat = (c) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+ribbon([-6.75, 0.01], [-6.6, 0.01], lineMat(0xf0f0f0), S0, S1, 2, 1, 1); ribbon([6.6, 0.01], [6.75, 0.01], lineMat(0xf0f0f0), S0, S1, 2, 1, 1);
+ribbon([-0.24, 0.01], [-0.1, 0.01], lineMat(0xf2c230), S0, S1, 2, 1, 1); ribbon([0.1, 0.01], [0.24, 0.01], lineMat(0xf2c230), S0, S1, 2, 1, 1);
+{ const L1 = []; for (let s = S0; s < S1; s += 9) [-3.5, 3.5].forEach((o) => L1.push([s, o, 0.012])); inst(B(0.13, 0.01, 3), lineMat(0xf0f0f0), L1); }
+{ const L2 = []; for (let s = 180; s < FIN - 80; s += 320) for (let j = -6; j <= 6.01; j += 1.1) L2.push([s, j, 0.013]); inst(B(0.55, 0.01, 3.2), lineMat(0xf4f4f4), L2); }
+
+/* ---------- Buildings (day windows + night lit windows) ---------- */
+function winCanvas(night) {
+  return canvasTex(128, 256, (g) => {
+    g.fillStyle = night ? '#000' : '#f2efe9'; g.fillRect(0, 0, 128, 256);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) {
+      const x = i * 32 + 5, y = j * 32 + 6;
+      if (night) { if (Math.random() < 0.5) { const b = 170 + Math.random() * 85 | 0; g.fillStyle = `rgb(${b},${b * 0.86 | 0},${b * 0.56 | 0})`; g.fillRect(x, y, 22, 20); } }
+      else { g.fillStyle = '#9a978f'; g.fillRect(x - 2, y - 2, 26, 24); const gr = g.createLinearGradient(x, y, x + 22, y + 20); gr.addColorStop(0, '#a9c4da'); gr.addColorStop(1, '#46627c'); g.fillStyle = gr; g.fillRect(x, y, 22, 20); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + 2, y + 2, 5, 14); g.fillStyle = '#d8d3ca'; g.fillRect(x - 3, y + 20, 28, 3); }
+    }
+  });
+}
+const WD = winCanvas(false), WN = winCanvas(true), BH = [18, 30, 46], bldMats = [];
+const BCOL = [0xd9d4cc, 0xc9c2b6, 0xb8bfc6, 0xe0d6c4, 0xa9aeb3, 0xcdb9a5];
+{
+  const lists = [[], [], []], roofs = [];
+  for (let s = -40; s < S1; s += 17) [-1, 1].forEach((sd) => {
+    const k = Math.floor(Math.random() * 3), off = sd * (21.5 + Math.random() * 2);
+    lists[k].push([s, off, BH[k] / 2, 1, 1, 1, pick(BCOL)]); roofs.push([s, off, BH[k] + 0.3, 1, 1, 1, 0x6d6a66]);
+  });
+  BH.forEach((h, k) => {
+    const map = WD.clone(), em = WN.clone(); map.needsUpdate = em.needsUpdate = true; map.repeat.set(1, h / 28); em.repeat.set(1, h / 28);
+    const mat = new THREE.MeshLambertMaterial({ map, emissiveMap: em, emissive: 0x000000 }); bldMats.push(mat);
+    inst(B(15, h, 14), mat, lists[k]);
+  });
+  inst(B(15.4, 0.6, 14.4), new THREE.MeshLambertMaterial({ color: 0xffffff }), roofs);
+}
+
+/* ---------- Street lamps, light pools, trees ---------- */
+const poolTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,215,150,.65)'); gr.addColorStop(1, 'rgba(255,215,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+const globeMat = MB(0xe8e4d8);
+let lampPools;
+{
+  const poles = [], arms = [], heads = [], pools = [];
+  for (let s = 0; s < S1; s += 30) [-1, 1].forEach((sd) => {
+    poles.push([s, sd * 7.6, 3]); arms.push([s, sd * 7.0, 5.95]); heads.push([s, sd * 6.45, 5.86]); pools.push([s, sd * 6.0, 0.02, 1, 1, 1, null, -Math.PI / 2]);
+  });
+  inst(Cy(0.08, 0.11, 6, 8), M(0x4d5258), poles); inst(B(1.3, 0.08, 0.08), M(0x4d5258), arms); inst(B(0.55, 0.12, 0.28), globeMat, heads);
+  lampPools = inst(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), pools);
+  const trunks = [], crowns = [], pits = [], GR = [0x6f9a5a, 0x5f8a4c, 0x7fae64, 0x55804a];
+  for (let s = 15; s < S1; s += 34) [-1, 1].forEach((sd) => {
+    trunks.push([s, sd * 10.6, 1.45]); pits.push([s, sd * 10.6, 0.16]);
+    crowns.push([s, sd * 10.6, 3.6, 1, 1.1, 1, pick(GR)]); crowns.push([s + 0.4, sd * 10.9, 4.6, 0.72, 0.72, 0.72, pick(GR)]);
+  });
+  inst(Cy(0.13, 0.18, 2.6, 8), M(0x6b4f36), trunks, true); inst(B(1.3, 0.04, 1.3), M(0x4a3b2c), pits);
+  inst(Sp(1.45, 12, 10), new THREE.MeshLambertMaterial({ color: 0xffffff }), crowns, true);
+}
+
+/* ---------- Sky extras: clouds, stars, moon ---------- */
+const clouds = new THREE.Group(); scene.add(clouds);
+{ const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, fog: false });
+  for (let i = 0; i < 14; i++) { const c = new THREE.Group(); for (let j = 0; j < 4; j++) { const q = new THREE.Mesh(Sp(5 + Math.random() * 5, 10, 8), cm); q.position.set(j * 7 - 10 + Math.random() * 3, Math.random() * 3, Math.random() * 4); q.scale.set(1.4, 0.6, 1); c.add(q); } c.position.set((Math.random() - 0.5) * 160, 40 + Math.random() * 30, -(150 + Math.random() * 120)); clouds.add(c); } }
+const nightSky = new THREE.Group(); scene.add(nightSky);
+{ const n = 700, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, y = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - y * y); pos[i * 3] = Math.cos(a) * r * 300; pos[i * 3 + 1] = y * 300; pos[i * 3 + 2] = Math.sin(a) * r * 300; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  nightSky.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, fog: false })));
+  const moon = new THREE.Mesh(Sp(9), new THREE.MeshBasicMaterial({ color: 0xfff4d6, fog: false })); moon.position.set(-90, 120, -300); nightSky.add(moon); }
+
+/* ---------- Finish gate: "สำเร็จ!" ---------- */
+{
+  const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 224;
+  const g = sc.getContext('2d'); g.fillStyle = '#1f9d6b'; g.fillRect(0, 0, 1024, 224);
+  for (let i = 0; i < 64; i++) { g.fillStyle = i % 2 ? '#111' : '#fff'; g.fillRect(i * 16, 0, 16, 16); g.fillStyle = i % 2 ? '#fff' : '#111'; g.fillRect(i * 16, 208, 16, 16); }
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 140px "Noto Sans Thai",Sarabun,Tahoma,sans-serif'; g.fillText('สำเร็จ!', 512, 116);
+  const gate = new THREE.Group(); P(FIN, 0, 0, gate.position); gate.rotation.y = yaw(FIN); scene.add(gate);
+  [-1, 1].forEach((d) => { mesh(B(0.8, 9, 0.8), 0xe63946, d * 7.6, 4.5, 0, gate); [0xffd23f, 0x2f6fd0, 0xe63946].forEach((c, i) => mesh(Sp(0.45), c, d * (7.6 + (i - 1) * 0.6), 9.6 + (i % 2) * 0.5, 0, gate)); });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 3.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), side: THREE.DoubleSide }));
+  sign.position.set(0, 8.3, 0); gate.add(sign);
+  const chk = canvasTex(64, 64, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#111'; c.fillRect(0, 0, 32, 32); c.fillRect(32, 32, 32, 32); });
+  ribbon([-7, 0.015], [7, 0.015], new THREE.MeshLambertMaterial({ map: chk, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), FIN - 0.9, FIN + 0.9, 0.3, 16, 1.8);
+}
+
+/* ---------- Characters ---------- */
+function mkEmployee(c) {
+  const f = c.g === 'f', sk = SKIN[c.skin] || SKIN[0], sh = SHIRT[c.shirt], bt = BOT[c.bot], hc = HAIR[c.hair];
+  const g = new THREE.Group(); g.rotation.order = 'YXZ';
+  const hips = new THREE.Group(); hips.position.y = 0.97; g.add(hips);
+  const torso = new THREE.Group(); hips.add(torso);
+  if (!f) mesh(RB(0.31, 0.18, 0.2), bt, 0, -0.02, 0, hips);
+  else mesh(Cy(0.16, 0.27, 0.4, 32), bt, 0, -0.12, 0, hips);
+  mesh(Cy(f ? 0.17 : 0.19, f ? 0.145 : 0.16, 0.5, 32), sh, 0, 0.3, 0, torso).scale.z = 0.66;
+  mesh(Sp(f ? 0.17 : 0.19), sh, 0, 0.53, 0, torso).scale.set(1.05, 0.32, 0.66);
+  mesh(Cy(0.065, 0.08, 0.05, 28), sh, 0, 0.6, -0.01, torso);
+  if (!f) {
+    mesh(RB(0.045, 0.3, 0.02), 0xb3262e, 0, 0.38, -0.128, torso); mesh(RB(0.06, 0.05, 0.025), 0xb3262e, 0, 0.54, -0.122, torso);
+    mesh(Cy(0.165, 0.165, 0.04, 32), 0x2a2420, 0, 0.06, 0, torso).scale.z = 0.68; mesh(RB(0.04, 0.03, 0.02), 0xc9a43a, 0, 0.06, -0.115, torso);
+  } else mesh(RB(0.06, 0.08, 0.01), 0x3b6fb6, 0.08, 0.42, -0.112, torso);
+  mesh(Cy(0.05, 0.056, 0.1, 28), sk, 0, 0.65, 0, torso);
+  const head = new THREE.Group(); head.position.y = 0.8; torso.add(head);
+  mesh(Sp(0.115), sk, 0, 0, 0, head).scale.set(0.9, 1.06, 1);
+  mesh(Sp(0.085), sk, 0, -0.055, -0.02, head).scale.set(0.95, 0.8, 1);
+  const eyes = new THREE.Group(); eyes.position.y = 0.012; head.add(eyes);
+  [-1, 1].forEach((d) => {
+    mesh(Sp(0.025, 10, 8), sk, d * 0.104, 0, 0.005, head).scale.set(0.5, 1, 0.8);
+    mesh(Sp(0.019, 12, 10), 0xffffff, d * 0.038, 0, -0.098, eyes).scale.set(1, 0.75, 0.5);
+    mesh(Sp(0.011, 10, 8), 0x3b2a1e, d * 0.038, 0, -0.106, eyes).scale.z = 0.5;
+    mesh(RB(0.042, 0.009, 0.01), hc, d * 0.038, 0.042, -0.103, head).rotation.z = -d * 0.12;
+  });
+  mesh(RB(0.022, 0.045, 0.03), sk, 0, -0.02, -0.112, head);
+  const mouth = mesh(RB(0.045, 0.009, 0.01), 0x9a4a4a, 0, -0.068, -0.1, head);
+  const sweat = mesh(Sp(0.013, 8, 6), 0x8ad0ff, 0.09, 0.06, -0.06, head); sweat.scale.y = 1.5;
+  mesh(new THREE.SphereGeometry(0.122, 20, 14, 0, Math.PI * 2, 0, 1.2), hc, 0, 0.02, 0.008, head).scale.set(0.93, 1.05, 1.04);
+  mesh(new THREE.SphereGeometry(0.123, 20, 14, 0, Math.PI, 0, f ? 2.3 : 1.75), hc, 0, 0.01, 0.01, head).scale.set(0.93, 1.05, 1.05);
+  mesh(RB(0.17, 0.035, 0.04), hc, 0, 0.085, -0.088, head).rotation.x = -0.3;
+  if (f) mesh(Cy(0.1, 0.12, 0.3, 28), hc, 0, -0.15, 0.05, head).scale.z = 0.6;
+  // Extra accessories: a soft travel neck pillow or pixel sunglasses.
+  if (c.acc === 1) {
+    const pillow = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.043, 12, 28, Math.PI * 1.78), new THREE.MeshLambertMaterial({ color: 0x75bde8 }));
+    pillow.rotation.x = Math.PI / 2; pillow.rotation.z = Math.PI * 0.11; pillow.position.set(0, 0.665, -0.005); torso.add(pillow);
+    mesh(Sp(0.045, 12, 10), 0x9bd7f3, 0, 0.655, -0.105, torso).scale.set(1.2, 0.55, 0.45);
+  }
+  if (c.acc === 2) {
+    // Chunky pixel sunglasses sitting over both eyes.
+    const shades = new THREE.Group(); shades.position.set(0, 0.006, -0.119); head.add(shades);
+    const frame = 0x17191f, lens = 0x252b39;
+    [-1, 1].forEach((d) => {
+      mesh(RB(0.088, 0.066, 0.014), frame, d * 0.052, 0, 0, shades);
+      mesh(RB(0.068, 0.046, 0.008), lens, d * 0.052, 0, -0.009, shades);
+      mesh(RB(0.018, 0.009, 0.004), 0x8fe7ee, d * 0.052 - 0.012, 0.014, -0.015, shades);
+      mesh(RB(0.012, 0.008, 0.004), 0xffffff, d * 0.052 - 0.025, 0.014, -0.015, shades);
+      mesh(RB(0.035, 0.014, 0.012), frame, d * 0.112, -0.004, 0.006, shades);
+    });
+    mesh(RB(0.028, 0.014, 0.012), frame, 0, 0.006, 0, shades);
+  }
+  const arm = (d) => {
+    const p = new THREE.Group(); p.position.set(d * (f ? 0.2 : 0.225), 0.52, 0); torso.add(p);
+    mesh(Sp(0.055, 12, 10), sh, 0, 0, 0, p); mesh(Cy(0.05, 0.044, 0.29, 28), sh, 0, -0.145, 0, p);
+    const el = new THREE.Group(); el.position.y = -0.29; p.add(el);
+    mesh(Cy(0.045, 0.037, 0.22, 28), sh, 0, -0.1, 0, el); mesh(Cy(0.034, 0.031, 0.07, 10), sk, 0, -0.24, 0, el);
+    mesh(Sp(0.042, 12, 10), sk, 0, -0.3, 0, el).scale.set(0.75, 1.1, 0.55);
+    if (d < 0) mesh(Cy(0.037, 0.037, 0.025, 28), 0x222222, 0, -0.225, 0, el);
+    return [p, el];
+  };
+  const leg = (d) => {
+    const p = new THREE.Group(); p.position.set(d * 0.095, -0.04, 0); hips.add(p); const lc = f ? sk : bt;
+    mesh(Cy(f ? 0.068 : 0.078, f ? 0.055 : 0.062, 0.44, 28), lc, 0, -0.22, 0, p);
+    const kn = new THREE.Group(); kn.position.y = -0.44; p.add(kn);
+    mesh(Cy(f ? 0.054 : 0.06, f ? 0.042 : 0.05, 0.42, 28), lc, 0, -0.21, 0, kn);
+    mesh(RB(0.1, 0.08, 0.25), f ? 0x7a1f2e : 0x1a1a1a, 0, -0.45, -0.05, kn); mesh(RB(0.105, 0.02, 0.26), f ? 0x3a0f15 : 0xeeeeee, 0, -0.495, -0.05, kn);
+    return [p, kn];
+  };
+  const [armL, elL] = arm(-1), [armR, elR] = arm(1), [legL, knL] = leg(-1), [legR, knR] = leg(1);
+  g.userData = { hips, torso, head, eyes, mouth, sweat, armL, armR, elL, elR, legL, legR, knL, knR };
+  scene.add(g); return g;
+}
+function mkBoss() { // หัวหน้า: ผู้ชายวัยกลางคน นั่งเก้าอี้ล้อเลื่อนหลังโต๊ะ สัดส่วนคนจริง
+  const g = new THREE.Group(), u = {}, suit = 0x1c2030, suit2 = 0x141824, skin = 0xe8b890, hairC = 0x9a9a9a;
+  const pg = new THREE.Group(), pi = new THREE.Group(); pg.position.set(0, 0.85, 0.05); pi.position.set(0, -0.85, -0.05); pg.add(pi); g.add(pg); pg.rotation.order = 'YXZ'; u.pg = pg;
+  let tgt = g; const A = (geo, c, x, y, z, p) => mesh(geo, c, x, y, z, p || tgt);
+  // เก้าอี้ล้อเลื่อน
+  A(Cy(0.035, 0.035, 0.3, 8), 0x777777, 0, 0.27, 0.05);
+  A(RB(0.56, 0.09, 0.52), 0x24262b, 0, 0.46, 0.05);
+  A(RB(0.52, 0.62, 0.08), 0x24262b, 0, 0.84, 0.33).rotation.x = 0.12;
+  [-1, 1].forEach((d) => A(RB(0.05, 0.05, 0.34), 0x24262b, d * 0.3, 0.64, 0.08));
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, x = Math.cos(a) * 0.32, z = Math.sin(a) * 0.32 + 0.05; A(RB(0.34, 0.04, 0.05), 0x24262b, x / 2, 0.12, z / 2 + 0.025).rotation.y = -a; A(Sp(0.045, 10, 8), 0x111111, x, 0.05, z); }
+  tgt = pi; // ตัวคน (แยกกระเด็นออกจากเก้าอี้ได้)
+  // ขา
+  [-1, 1].forEach((d) => { A(RB(0.17, 0.16, 0.5), suit2, d * 0.11, 0.58, -0.2); A(Cy(0.065, 0.055, 0.5), suit2, d * 0.11, 0.3, -0.46); A(RB(0.11, 0.07, 0.28), 0x111111, d * 0.11, 0.04, -0.54); });
+  // ลำตัว เสื้อสูท เชิ้ต เนคไท
+  A(Cy(0.21, 0.19, 0.6, 18), suit, 0, 0.83, 0.07).scale.z = 0.74;
+  A(Sp(0.245), suit, 0, 1.08, 0.07).scale.set(1, 0.34, 0.62);
+  A(RB(0.13, 0.42, 0.012), 0xffffff, 0, 0.92, -0.082);
+  A(RB(0.045, 0.34, 0.02), 0xb3262e, 0, 0.9, -0.095); A(RB(0.06, 0.05, 0.03), 0xb3262e, 0, 1.06, -0.09);
+  [-1, 1].forEach((d) => { A(RB(0.075, 0.46, 0.02), suit2, d * 0.105, 0.9, -0.088).rotation.z = -d * 0.16; A(Sp(0.012, 6, 5), 0x111111, d * 0.02, 0.74 - 0.05 * d, -0.1); });
+  A(RB(0.22, 0.035, 0.1), 0xffffff, 0, 1.15, 0.04);
+  A(Cy(0.06, 0.068, 0.1, 28), skin, 0, 1.19, 0.06);
+  // หัว
+  const head = new THREE.Group(); head.position.set(0, 1.33, 0.06); head.scale.setScalar(1.18); pi.add(head); u.head = head;
+  const H = (geo, c, x, y, z) => mesh(geo, c, x, y, z, head);
+  H(Sp(0.115), skin, 0, 0, 0).scale.set(0.92, 1.08, 1);
+  H(Sp(0.092), skin, 0, -0.055, -0.015).scale.set(1, 0.82, 1);
+  const eyes = new THREE.Group(); eyes.position.y = 0.012; head.add(eyes); u.eyes = eyes;
+  [-1, 1].forEach((d) => {
+    H(Sp(0.026, 10, 8), skin, d * 0.104, 0, 0.005).scale.set(0.5, 1, 0.8);
+    mesh(Sp(0.019, 12, 10), 0xffffff, d * 0.038, 0, -0.098, eyes).scale.set(1, 0.72, 0.5);
+    mesh(Sp(0.011, 10, 8), 0x4a3828, d * 0.038, 0, -0.106, eyes).scale.z = 0.5;
+    mesh(Sp(0.006, 8, 6), 0x000000, d * 0.038, 0, -0.109, eyes);
+    mesh(new THREE.TorusGeometry(0.03, 0.0045, 6, 20), 0x1a1a1a, d * 0.038, 0, -0.108, eyes);
+    H(RB(0.052, 0.014, 0.012), 0x707070, d * 0.038, 0.043, -0.103).rotation.z = d * 0.2;
+    H(Sp(0.016, 8, 6), 0xc99a7a, d * 0.038, -0.025, -0.1).scale.set(1.4, 0.35, 0.4);
+    H(RB(0.004, 0.004, 0.09), 0x1a1a1a, d * 0.077, 0.012, -0.06);
+    H(Sp(0.026, 8, 6), 0xe89a8a, d * 0.065, -0.03, -0.09).scale.z = 0.3;
+    H(Sp(0.03, 8, 6), hairC, d * 0.1, 0.03, 0.01).scale.set(0.6, 1.3, 1);
+  });
+  H(RB(0.026, 0.005, 0.005), 0x1a1a1a, 0, 0.014, -0.11);
+  H(RB(0.026, 0.05, 0.032), 0xdfa981, 0, -0.022, -0.112);
+  H(RB(0.055, 0.014, 0.012), 0x808080, 0, -0.054, -0.104);
+  u.mouth = H(RB(0.05, 0.009, 0.01), 0x6a2a2a, 0, -0.075, -0.102);
+  [0.075, 0.062].forEach((y) => H(RB(0.07, 0.003, 0.004), 0xc9967a, 0, y, -0.093));
+  H(new THREE.SphereGeometry(0.122, 20, 14, 0, Math.PI * 2, 0, 1.18), hairC, 0, 0.02, 0.008).scale.set(0.93, 1.05, 1.04);
+  H(new THREE.SphereGeometry(0.123, 20, 14, 0, Math.PI, 0, 1.75), hairC, 0, 0.01, 0.01).scale.set(0.93, 1.05, 1.05);
+  H(RB(0.17, 0.03, 0.04), hairC, 0, 0.085, -0.088).rotation.x = -0.3;
+  // แขน (ยกขึ้นได้ตอนตกใจ)
+  const arm = (d) => {
+    const p = new THREE.Group(); p.position.set(d * 0.255, 1.06, 0.06); pi.add(p);
+    A(Sp(0.062, 12, 10), suit, 0, 0, 0, p); A(Cy(0.056, 0.049, 0.3, 28), suit, 0, -0.15, 0, p);
+    const el = new THREE.Group(); el.position.y = -0.3; p.add(el);
+    A(Cy(0.049, 0.041, 0.27, 28), suit, 0, -0.12, 0, el); A(Cy(0.043, 0.043, 0.03, 10), 0xffffff, 0, -0.26, 0, el);
+    A(Sp(0.046, 12, 10), skin, 0, -0.31, 0, el).scale.set(0.8, 1.1, 0.6);
+    p.rotation.x = 0.7; el.rotation.x = 0.95; return [p, el];
+  };
+  [u.armL, u.elL] = arm(-1); [u.armR, u.elR] = arm(1);
+  tgt = g;
+  // โต๊ะทำงาน
+  A(RB(1.5, 0.05, 0.85), 0x8b5e3c, 0, 0.76, -0.6);
+  [-1, 1].forEach((d) => A(RB(0.4, 0.74, 0.8), 0x6e4a2f, d * 0.55, 0.37, -0.6));
+  // Four small caster wheels under the boss's desk so the whole desk is mobile.
+  [-1, 1].forEach((d) => [-1, 1].forEach((zSide) => {
+    const wx = d * 0.55, wz = -0.6 + zSide * 0.27;
+    A(Cy(0.018, 0.018, 0.11, 10), 0x888888, wx, 0.055, wz);
+    const wheel = A(new THREE.TorusGeometry(0.055, 0.018, 8, 16), 0x222222, wx, 0.045, wz);
+    wheel.rotation.y = Math.PI / 2;
+    A(Sp(0.018, 8, 6), 0xaaaaaa, wx, 0.045, wz);
+  }));
+  A(RB(0.7, 0.45, 0.04), 0x7a5234, 0, 0.5, -1.02);
+  A(RB(0.42, 0.02, 0.3), 0x999999, -0.35, 0.8, -0.55); A(RB(0.42, 0.28, 0.02), 0x333333, -0.35, 0.94, -0.4).rotation.x = -0.25;
+  A(Cy(0.04, 0.04, 0.09), 0xffffff, 0.5, 0.84, -0.5); A(RB(0.26, 0.08, 0.34), 0xffffff, 0.3, 0.82, -0.8); A(RB(0.34, 0.07, 0.03), 0xd4af37, 0, 0.82, -1.0);
+  g.rotation.order = 'YXZ'; g.scale.setScalar(1.1);
+  g.userData = u; scene.add(g); return g;
+}
+function mkCat(col) {
+  const g = new THREE.Group(), u = { legs: [] }, eyeM = MB(0xc8e04a);
+  mesh(Sp(0.16, 14, 10), col, 0, 0.26, 0, g).scale.set(0.72, 0.68, 1.45);
+  const head = new THREE.Group(); head.position.set(0, 0.36, -0.24); g.add(head); u.head = head;
+  mesh(Sp(0.1, 14, 10), col, 0, 0, 0, head);
+  [-1, 1].forEach((d) => { mesh(new THREE.ConeGeometry(0.035, 0.075, 4), col, d * 0.055, 0.09, 0, head); mesh(Sp(0.016, 8, 6), 0, d * 0.04, 0.02, -0.088, head, eyeM); });
+  mesh(Sp(0.013, 8, 6), 0xf08aa0, 0, -0.01, -0.098, head);
+  const tail = new THREE.Group(); tail.position.set(0, 0.3, 0.22); g.add(tail); u.tail = tail;
+  mesh(Cy(0.022, 0.014, 0.34, 8), col, 0, 0.17, 0, tail);
+  [[-0.07, -0.14], [0.07, -0.14], [-0.07, 0.15], [0.07, 0.15]].forEach(([x, z]) => { const l = new THREE.Group(); l.position.set(x, 0.2, z); g.add(l); mesh(Cy(0.028, 0.022, 0.2, 8), col, 0, -0.1, 0, l); u.legs.push(l); });
+  g.userData = u; scene.add(g); return g;
+}
+let emp = mkEmployee(cfg);
+const boss = mkBoss();
+
+/* ---------- Flexible rope (verlet), waist -> chair ---------- */
+const RN = 16, RL = 4.25, rp = [], rq = [], rseg = [];
+for (let i = 0; i < RN; i++) { rp.push(new THREE.Vector3()); rq.push(new THREE.Vector3()); }
+for (let i = 0; i < RN - 1; i++) { const m = mesh(Cy(0.026, 0.026, 1, 6), 0xc9a25b, 0, 0, 0, scene); rseg.push(m); }
+let ropeInit = false;
+const rA = new THREE.Vector3(), rB = new THREE.Vector3(), rF = new THREE.Vector3(), rLast = new THREE.Vector3(), rT = new THREE.Vector3(), rD = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function updateRope(dt) {
+  emp.updateMatrixWorld(true); boss.updateMatrixWorld(true);
+  emp.userData.hips.localToWorld(rA.set(0, 0.02, 0.12)); boss.localToWorld(rB.set(0, 0.75, 0.42));
+  P(S.s, 0, 0, rF);
+  rT.subVectors(rF, rLast); rLast.copy(rF);
+  if (!ropeInit || rT.lengthSq() > 400) {
+    for (let i = 0; i < RN; i++) { const t = i / (RN - 1); rp[i].lerpVectors(rA, rB, t); rp[i].y -= Math.sin(t * Math.PI) * 0.4; rq[i].copy(rp[i]); }
+    ropeInit = true; rT.set(0, 0, 0);
+  }
+  const h = Math.min(dt, 1 / 30), gr = 9.8 * h * h;
+  for (let i = 0; i < RN; i++) {
+    const p = rp[i], q = rq[i]; p.add(rT); q.add(rT);
+    const vx = (p.x - q.x) * 0.97, vy = (p.y - q.y) * 0.97, vz = (p.z - q.z) * 0.97;
+    q.copy(p); p.x += vx; p.y += vy - gr; p.z += vz;
+  }
+  const seg = RL / (RN - 1);
+  for (let it = 0; it < 12; it++) {
+    rp[0].copy(rA); rp[RN - 1].copy(rB);
+    for (let i = 0; i < RN - 1; i++) {
+      rD.subVectors(rp[i + 1], rp[i]); const len = rD.length(); if (len <= seg || len === 0) continue;
+      const diff = (len - seg) / len;
+      if (i === 0) rp[1].addScaledVector(rD, -diff);
+      else if (i + 1 === RN - 1) rp[i].addScaledVector(rD, diff);
+      else { rp[i].addScaledVector(rD, diff * 0.5); rp[i + 1].addScaledVector(rD, -diff * 0.5); }
+    }
+    for (let i = 1; i < RN - 1; i++) if (rp[i].y < 0.03) rp[i].y = 0.03;
+  }
+  rp[0].copy(rA); rp[RN - 1].copy(rB);
+  for (let i = 0; i < RN - 1; i++) {
+    const m = rseg[i]; rD.subVectors(rp[i + 1], rp[i]); const len = rD.length() || 0.001;
+    m.position.addVectors(rp[i], rp[i + 1]).multiplyScalar(0.5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(UP, rD.divideScalar(len));
+  }
+}
+
+/* ---------- Obstacles, cars, cats ---------- */
+function mkObs(type) {
+  const g = new THREE.Group(); let w;
+  if (type === 'cone') { mesh(B(0.5, 0.06, 0.5), 0x222222, 0, 0.03, 0, g); mesh(new THREE.ConeGeometry(0.2, 0.7, 12), 0xff7a1a, 0, 0.4, 0, g); mesh(Cy(0.13, 0.15, 0.12), 0xffffff, 0, 0.35, 0, g); w = 0.35; }
+  else if (type === 'bin') { mesh(Cy(0.35, 0.3, 0.8), 0x5f7d6a, 0, 0.4, 0, g); mesh(Cy(0.38, 0.38, 0.08), 0x4a6354, 0, 0.84, 0, g); w = 0.45; }
+  else if (type === 'barrier') { mesh(B(2.2, 0.5, 0.12), 0xe63946, 0, 0.8, 0, g); mesh(B(2.2, 0.16, 0.13), 0xffffff, 0, 0.8, 0, g); [-1, 1].forEach((d) => mesh(B(0.08, 0.8, 0.5), 0x333333, d * 0.95, 0.4, 0, g)); w = 1.2; }
+  else { mesh(B(0.9, 0.8, 0.9), 0xc79a63, 0, 0.4, 0, g); mesh(B(0.7, 0.6, 0.7), 0xb98a52, 0.2, 1.1, 0.1, g); w = 0.8; }
+  scene.add(g); return { g, w };
+}
+const cats = [], CATC = [0xd9893a, 0x8a8a8a, 0x2a2a2a, 0xeeeeee, 0xc9a77a];
+for (let i = 0; i < 7; i++) cats.push({ g: mkCat(CATC[i % 5]), s: 260 + i * ((FIN - 480) / 6) + rnd(-30, 30) });
+const obs = [];
+for (let s = 70; s < FIN - 70; s += 42 - (s / FIN) * 14 + Math.random() * 12) {
+  if (cats.some((c) => Math.abs(c.s - s) < 14)) continue;
+  const k = Math.random(), type = k < 0.3 ? 'cone' : k < 0.55 ? 'bin' : k < 0.8 ? 'barrier' : 'crate';
+  const o = mkObs(type); o.s = s; o.x = (Math.random() - 0.5) * 10; obs.push(o);
+}
+const CARC = [0xd94b3a, 0x2f6fd0, 0xf2c230, 0x2a9d8f, 0xf4f4f4, 0x444444], carGlows = [];
+const glowMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+function mkCar() {
+  const g = new THREE.Group(), col = pick(CARC);
+  mesh(B(1.85, 0.55, 4.3), col, 0, 0.55, 0, g);
+  mesh(B(1.72, 0.5, 2.1), 0x22303c, 0, 1.05, -0.1, g); mesh(B(1.74, 0.08, 2.0), col, 0, 1.33, -0.1, g);
+  mesh(B(1.9, 0.18, 0.15), 0x333333, 0, 0.35, 2.18, g); mesh(B(1.9, 0.18, 0.15), 0x333333, 0, 0.35, -2.18, g);
+  [-1, 1].forEach((d) => {
+    [-1.4, 1.4].forEach((z) => { mesh(Cy(0.36, 0.36, 0.26, 14), 0x111111, d * 0.93, 0.36, z, g).rotation.z = Math.PI / 2; mesh(Cy(0.2, 0.2, 0.27, 10), 0xbbbbbb, d * 0.94, 0.36, z, g).rotation.z = Math.PI / 2; });
+    mesh(B(0.35, 0.15, 0.05), 0, d * 0.65, 0.66, 2.16, g, MB(0xfff6d0)); mesh(B(0.35, 0.15, 0.05), 0, d * 0.65, 0.66, -2.16, g, MB(0xff3030));
+  });
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(4, 11), glowMat); gl.rotation.x = -Math.PI / 2; gl.position.set(0, 0.03, 7.5); g.add(gl); carGlows.push(gl);
+  scene.add(g); return g;
+}
+const lane = () => pick([-5.1, -1.75, 1.75, 5.1]);
+const cars = []; for (let i = 0; i < 4; i++) cars.push({ g: mkCar() });
+
+/* ---------- Pickups: coffee & Thai tea (+100) ---------- */
+function mkDrink(kind) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.scale.setScalar(1.5);
+  if (kind === 'coffee') {
+    mesh(Cy(0.17, 0.12, 0.34, 16), 0xf4efe6, 0, 0.17, 0, body); mesh(Cy(0.158, 0.13, 0.13, 16), 0x8a5a3a, 0, 0.17, 0, body);
+    mesh(Cy(0.185, 0.185, 0.04, 16), 0x3a2a22, 0, 0.36, 0, body); mesh(Cy(0.07, 0.07, 0.03, 12), 0x3a2a22, 0, 0.395, 0, body);
+  } else {
+    mesh(Cy(0.15, 0.115, 0.4, 16), 0xe9791f, 0, 0.2, 0, body); mesh(Cy(0.152, 0.152, 0.07, 16), 0xfff1d6, 0, 0.395, 0, body);
+    mesh(Cy(0.012, 0.012, 0.36, 6), 0xff5f8a, 0.04, 0.55, 0, body).rotation.z = -0.15;
+    [[-0.05, 0.18, 0.05], [0.06, 0.28, -0.04], [0, 0.1, -0.06]].forEach(([x, y, z]) => mesh(B(0.05, 0.05, 0.05), 0xffe9c8, x, y, z, body));
+  }
+  scene.add(g); return g;
+}
+const pickups = [];
+for (let s = 60; s < FIN - 40; s += rnd(18, 34)) {
+  if (obs.some((o) => Math.abs(o.s - s) < 8) || cats.some((c) => Math.abs(c.s - s) < 12)) continue;
+  const kind = Math.random() < 0.5 ? 'coffee' : 'tea', x0 = rnd(-4.5, 4.5), n = pick([1, 1, 2, 3]);
+  for (let j = 0; j < n; j++) pickups.push({ g: mkDrink(kind), s: s + j * 4.5, x: clamp(x0 + Math.sin(j * 1.2) * 1.2, -5.2, 5.2), ph: Math.random() * 6, got: 0 });
+}
+
+/* ---------- Day / Night ---------- */
+function applyTime(night) {
+  scene.background = night ? SKY_NIGHT : SKY_DAY;
+  scene.fog.color.set(night ? 0x0b1226 : 0xdde7ee); scene.fog.near = night ? 25 : 60; scene.fog.far = night ? 170 : 260;
+  hemi.color.set(night ? 0x4a5a88 : 0xfff4e6); hemi.groundColor.set(night ? 0x15141a : 0x8a8072); hemi.intensity = night ? 0.55 : 0.75;
+  sun.color.set(night ? 0x9fb3e0 : 0xffe8c8); sun.intensity = night ? 0.35 : 1.0;
+  pLight.intensity = night ? 1.6 : 0;
+  bldMats.forEach((m) => m.emissive.set(night ? 0xffd9a0 : 0x000000));
+  globeMat.color.set(night ? 0xfff0c0 : 0xe8e4d8);
+  lampPools.visible = night; nightSky.visible = night; clouds.visible = !night;
+  carGlows.forEach((g) => (g.visible = night));
+}
+
+/* ---------- State ---------- */
+let S;
+function reset() {
+  landPerson();
+  S = { state: 'ready', t: 0, pt: 0, fin: 0, s: 10, x: 0, vx: 0, sx: 0, v: 24, ph: 0, stumble: 0, sd: 0.6, bs: 5.4, bx: 0, bvx: 0, bossT: 0, bossSpin: 0, bossRot: 0, bossLift: 1.5,
+    falls: 0, hits: 0, maxV: 0, sayT: 0, sayWho: '', idleT: 2, said: {}, capAt: 0, capScore: 0, capLine: null, peakScore: 0, peakLine: null, name: '', lastLine: null, lastRaw: null,
+    msg: '', verdict: '', score: 0, saved: false, co: 0, lo: 0, shake: 0, flash: 0, it: 0, pen: 0, pts: 0, drinks: 0, pj: null, bk: { d: 0, f: 0, h: 0, b: 0 } };
+  obs.forEach((o) => { o.dead = false; o.j = o.jb = 0; o.fly = 0; o.g.visible = true; P(o.s, o.x, 0, o.g.position); o.g.rotation.set(0, yaw(o.s), 0); });
+  cars.forEach((c, i) => { c.s = 230 + i * 260 + Math.random() * 80; c.x = lane(); c.v = 12 + Math.random() * 6; c.hit = c.hitB = c.j = c.hk = 0; });
+  cats.forEach((c) => { c.dir = Math.random() < 0.5 ? 1 : -1; c.x = -c.dir * 9.5; c.st = 'wait'; c.sp = rnd(3, 4.2); c.lead = rnd(-0.4, 0.3); c.hit = c.hitB = c.j = 0; c.fy = 0; c.fv = 0; c.ph = Math.random() * 6; });
+  pickups.forEach((q) => { q.got = 0; q.g.visible = true; });
+  ropeInit = false;
+}
+reset();
+window.S = S;
+
+function say(cat, force) {
+  if (S.sayT > 0 && !force) return null;
+  const arr = L[lang][cat]; let l;
+  do { l = arr[Math.floor(Math.random() * arr.length)]; } while (l === S.lastRaw && arr.length > 1);
+  S.lastRaw = l;
+  const who = l[0] === 'b' ? 'b' : 'e', text = fmt(l[1]), el = $('say');
+  el.children[0].textContent = who === 'b' ? T[lang].boss : S.name;
+  el.children[0].style.background = who === 'b' ? '#8a5a3c' : '#3b6fb6';
+  el.children[1].textContent = text;
+  S.sayT = 2.6; S.sayWho = who; S.lastLine = { who, text };
+  return S.lastLine;
+}
+function popup(txt, neg) { const d = document.createElement('div'); d.className = 'pop' + (neg ? ' neg' : ''); d.textContent = txt; d.style.marginLeft = (Math.random() * 80 - 40) + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }
+const _pv = new THREE.Vector3(), _pq = new THREE.Quaternion();
+function landPerson() { // กลับมานั่งเก้าอี้
+  const pg = boss.userData.pg;
+  if (pg.parent !== boss) boss.add(pg);
+  pg.position.set(0, 0.85, 0.05); pg.rotation.set(0, 0, 0); pg.scale.set(1, 1, 1);
+  if (typeof S !== 'undefined' && S && S.pj) S.pj.on = 0;
+}
+function ejectBoss(big) { // หัวหน้ากระเด็นออกจากโต๊ะ ลอยข้ามโต๊ะ ตกกลิ้ง แล้วถูกดึงกลับมานั่ง
+  const pg = boss.userData.pg; boss.updateMatrixWorld(true);
+  if (pg.parent === boss) scene.attach(pg);
+  const sg = Math.random() < 0.5 ? -1 : 1;
+  S.pj = { on: 1, ds: 0, dx: 0, y: 0.95, vs: (big ? 8 : 6) + rnd(0, 2), vx: sg * rnd(2, 4.5), vy: big ? 10.5 : 8, sp: new THREE.Vector3(rnd(-7, 7), rnd(-4, 4), sg * rnd(6, 11)), rot: new THREE.Vector3() };
+}
+function stepPerson(dt) {
+  const j = S.pj; if (!j || !j.on) return;
+  j.vy -= 24 * dt; j.y += j.vy * dt; j.ds += j.vs * dt; j.dx += j.vx * dt;
+  if (j.ds > 3.8) { j.ds = 3.8; j.vs = 0; }
+  j.vs *= Math.exp(-0.9 * dt); j.vx *= Math.exp(-0.6 * dt);
+  if (j.y < 0.25) { j.y = 0.25; if (j.vy < 0) { j.vy *= -0.4; j.vs *= 0.6; j.vx *= 0.6; j.sp.multiplyScalar(0.65); } }
+  j.rot.x += j.sp.x * dt; j.rot.y += j.sp.y * dt; j.rot.z += j.sp.z * dt;
+  if (S.bossT <= 0) landPerson();
+}
+function queueCap(score, line, delay) { if (!S.capAt || score > S.capScore) { S.capAt = S.t + delay; S.capScore = score; S.capLine = line || S.lastLine; } }
+function bossHit(big) { // หัวหน้าล้ม: ช้าลงนิดเดียวแล้วเร่งกลับ
+  S.bossT = big ? 1.7 : 1.3; S.bossSpin = (big ? 9 : 7) + Math.random() * 5; S.bossLift = big ? 2.6 : 1.5; S.falls++; S.bvx = 0; ejectBoss(big);
+  const kmh = S.v * 3.6; S.v *= big ? 0.55 : 0.65; S.pen = Math.min(0.7, S.pen + (big ? 0.4 : 0.3)); S.pts -= 350; popup('\u2212350 $BOSS', 1); S.shake = 0.35; S.flash = 0.25;
+  Snd.sfx(big ? 'crash' : 'thud'); setTimeout(() => Snd.sfx('oof'), 120);
+  queueCap((big ? 130 : 100) + kmh, say('bossHit', true), 0.4);
+}
+function stumble(big, quiet) { // ลูกน้องสะดุด: ช้าลงเล็กน้อยแล้วกลับมาเร็วเท่าเดิม
+  S.stumble = S.sd = big ? 0.8 : 0.55; S.hits++;
+  const kmh = S.v * 3.6; S.v *= big ? 0.4 : 0.5; S.pen = Math.min(0.7, S.pen + (big ? 0.6 : 0.5)); S.pts -= 150; popup('\u2212150 $BOSS', 1); S.shake = big ? 0.6 : 0.35; S.flash = big ? 0.45 : 0.3;
+  if (!quiet) Snd.sfx(big ? 'crash' : 'thud');
+  queueCap((big ? 90 : 60) + kmh, say('stumble', true), 0.35);
+  if (S.state === 'run') finish(true); // ลูกน้องชน = เกมจบทันที
+}
+
+/* ---------- Input ---------- */
+const keys = {};
+let touch = 0;
+addEventListener('keydown', (e) => (keys[e.key.toLowerCase()] = 1));
+addEventListener('keyup', (e) => (keys[e.key.toLowerCase()] = 0));
+const setTouch = (e) => { touch = e.clientX < innerWidth / 2 ? -1 : 1; };
+gc.addEventListener('pointerdown', setTouch);
+gc.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setTouch(e); });
+addEventListener('pointerup', () => (touch = 0));
+addEventListener('pointercancel', () => (touch = 0));
+const steer = () => ((keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0)) || touch;
+
+/* ---------- Update ---------- */
+function startRun() { S.state = 'run'; S.sayT = 0; $('skip').hidden = true; $('cd').hidden = true; $('hud').hidden = false; $('bar').hidden = false; say('start', true); }
+$('skip').onclick = () => { if (S.state === 'intro') startRun(); };
+function update(dt) {
+  if (S.state === 'intro') { // คัตซีนสั้นๆ: หัวหน้าสั่งงาน -> ลูกน้องหน้าซีด -> นับถอยหลัง
+    const p0 = S.it, cr = (a) => p0 < a && S.it >= a; S.it += dt; S.sayT -= dt;
+    if (cr(1.6)) { say('introB', true); S.sayT = 2.4; }
+    if (cr(3.0)) { say('introE', true); S.sayT = 2.2; }
+    [[4.6, '3'], [5.1, '2'], [5.6, '1'], [6.1, T[lang].goT]].forEach(([a, n]) => { if (cr(a)) { const c = $('cd'); c.hidden = true; void c.offsetWidth; c.textContent = n; c.hidden = false; Snd.sfx(n === T[lang].goT ? 'go' : 'beep'); } });
+    if (S.it >= 6.6) startRun();
+    return;
+  }
+  if (S.state === 'fin') {
+    S.fin += dt; S.sayT -= dt;
+    S.v *= Math.exp(-dt * 1.4); S.s += S.v * dt; S.ph += dt * (5 + S.v * 0.32);
+    S.vx *= Math.exp(-dt * 4); S.x += S.vx * dt; S.sx = 0;
+    S.bs = S.s - 4.6; S.bx += (S.x - S.bx) * Math.min(1, dt * 5);
+    if (S.bossT > 0) { S.bossT -= dt; S.bossRot += S.bossSpin * dt; } else S.bossRot = 0;
+    stepPerson(dt);
+    if (S.fin > 2.6) showResult();
+    return;
+  }
+  if (S.state !== 'run') return;
+  S.t += dt; S.sayT -= dt; S.idleT -= dt;
+  S.sx += (steer() - S.sx) * Math.min(1, dt * 12);
+  const push = -curv(S.s) * S.v * S.v * 0.9; // ทางโค้งเหวี่ยงออกด้านนอก
+  S.vx = clamp(S.vx + (S.sx * 110 - S.vx * 8 + push) * dt, -18, 18);
+  S.x += S.vx * dt;
+  if (Math.abs(S.x) > 5.7) { S.x = Math.sign(S.x) * 5.7; S.vx = 0; }
+  const topV = (24 + 24 * Math.min(1, S.s / 1500)) * (1 - S.pen); // ชนแล้วช้าลง แล้วค่อยๆ กลับมาเร็วเท่าเดิม
+  S.pen = Math.max(0, S.pen - dt * 0.4);
+  S.v += (topV - S.v) * Math.min(1, dt * 1.6);
+  if (S.stumble > 0) S.stumble -= dt;
+  S.s += S.v * dt; S.ph += dt * (5 + S.v * 0.32);
+  S.maxV = Math.max(S.maxV, S.v);
+  const kmh = S.v * 3.6;
+  [100, 140, 170].forEach((k) => { if (kmh >= k && !S.said[k]) { S.said[k] = 1; say('fast', true); } });
+
+  S.bs = S.s - 4.6 + Math.sin(S.t * 3) * 0.25;
+  S.bvx += ((S.x - S.bx) * 10 - S.bvx * 2.2 + push * 0.6) * dt;
+  S.bx += S.bvx * dt;
+  if (S.bossT > 0) { S.bossT -= dt; S.bossRot += S.bossSpin * dt; S.bx = clamp(S.bx, -5.6, 5.6); }
+  else { S.bossRot = 0; if (Math.abs(S.bx) > 6) { S.bx = Math.sign(S.bx) * 5.6; S.bvx = 0; bossHit(); } }
+  stepPerson(dt);
+
+  for (const o of obs) {
+    if (o.fly > 0) { o.fly -= dt; o.g.position.addScaledVector(o.fv, dt); o.fv.y -= 20 * dt; o.g.rotation.x += 9 * dt; o.g.rotation.z += 6 * dt; if (o.fly <= 0) o.g.visible = false; continue; }
+    if (o.dead || Math.abs(o.s - S.s) > 16) continue;
+    const knock = () => { o.dead = true; o.fly = 1; o.fv = new THREE.Vector3((Math.random() - 0.5) * 8, 7, -4); };
+    if (S.stumble <= 0 && Math.abs(o.s - S.s) < 0.7 && Math.abs(o.x - S.x) < o.w + 0.35) { knock(); stumble(); continue; }
+    if (S.bossT <= 0 && Math.abs(o.s - S.bs) < 1.1 && Math.abs(o.x - S.bx) < o.w + 0.9) { knock(); bossHit(); continue; }
+    if (!o.j && o.s < S.s - 1) { o.j = 1; if (Math.abs(o.x - S.x) - o.w - 0.35 < 0.6) queueCap(30 + kmh * 0.7, say('dodge'), 0.25); }
+    if (!o.jb && o.s < S.bs - 1) { o.jb = 1; if (Math.abs(o.x - S.bx) - o.w - 0.9 < 0.4) queueCap(25 + kmh * 0.7, say('dodge'), 0.25); }
+  }
+  for (const c of cars) {
+    c.s -= c.v * dt;
+    if (c.s < S.s - 35) { c.s = S.s + rnd(300, 480); c.x = lane(); c.v = 12 + Math.random() * 6; c.hit = c.hitB = c.j = c.hk = 0; }
+    if (!c.hk && c.s > S.s && c.s - S.s < 45 && Math.abs(c.x - S.x) < 2) { c.hk = 1; Snd.sfx('honk'); }
+    if (!c.hit && S.stumble <= 0 && Math.abs(c.s - S.s) < 2.5 && Math.abs(c.x - S.x) < 1.3) { c.hit = 1; stumble(true); }
+    else if (!c.hitB && S.bossT <= 0 && Math.abs(c.s - S.bs) < 2.7 && Math.abs(c.x - S.bx) < 1.9) { c.hitB = 1; bossHit(true); }
+    if (!c.j && c.s < S.s - 2.6) { c.j = 1; if (!c.hit && Math.abs(c.x - S.x) < 2.3) queueCap(70 + kmh * 0.6, say('car', true), 0.2); }
+  }
+  for (const c of cats) {
+    if (c.st === 'wait' && c.s > S.s && (c.s - S.s) / Math.max(S.v, 5) < 9.5 / c.sp + c.lead) c.st = 'walk';
+    if (c.st === 'walk') {
+      c.x += c.dir * c.sp * dt; c.ph += dt * 14;
+      if (Math.abs(c.x) > 10.5) c.st = 'sit';
+      if (!c.hit && S.stumble <= 0 && Math.abs(c.s - S.s) < 0.7 && Math.abs(c.x - S.x) < 0.5) { c.hit = 1; c.st = 'flee'; c.fv = 6; c.sp = 7; stumble(false); Snd.sfx('meow'); say('cat', true); }
+      else if (!c.hitB && S.bossT <= 0 && Math.abs(c.s - S.bs) < 1.0 && Math.abs(c.x - S.bx) < 0.9) { c.hitB = 1; c.st = 'flee'; c.fv = 6; c.sp = 7; bossHit(); Snd.sfx('meow'); }
+      if (!c.j && c.s < S.s - 1) { c.j = 1; if (!c.hit && Math.abs(c.x - S.x) < 2) { Snd.sfx('meow'); queueCap(55 + kmh * 0.6, say('cat', true), 0.2); } }
+    } else if (c.st === 'flee') {
+      c.fy += c.fv * dt; c.fv -= 22 * dt; c.x += c.dir * c.sp * dt; c.ph += dt * 22;
+      if (c.fy <= 0 && c.fv < 0) { c.fy = 0; c.st = 'walk'; }
+    }
+  }
+  for (const q of pickups) {
+    if (q.got || Math.abs(q.s - S.s) > 6) continue;
+    if (Math.abs(q.s - S.s) < 1.0 && Math.abs(q.x - S.x) < 0.9) { q.got = 1; q.g.visible = false; S.drinks++; S.pts += 100; popup('+100 $BOSS', 0); Snd.sfx('pick'); say('drink'); }
+  }
+  if (S.idleT <= 0 && S.sayT <= 0) { say('idle'); S.idleT = 3.5 + Math.random() * 2; }
+  if (S.state === 'run' && S.s >= FIN) finish();
+}
+
+/* ---------- Render ---------- */
+const peakCan = document.createElement('canvas'), bossCan = document.createElement('canvas'), bossCam = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
+const camPos = new THREE.Vector3(), lookV = new THREE.Vector3(), tv = new THREE.Vector3();
+function capture() { peakCan.width = gc.width; peakCan.height = gc.height; peakCan.getContext('2d').drawImage(gc, 0, 0); }
+function snapBoss() { // ถ่ายภาพใกล้ใบหน้าหัวหน้าเก็บไว้ติดการ์ด
+  boss.updateMatrixWorld(true);
+  const u = boss.userData, hp = u.head.getWorldPosition(new THREE.Vector3());
+  const dir = boss.localToWorld(new THREE.Vector3(0, 0, -1)).sub(boss.localToWorld(new THREE.Vector3(0, 0, 0))).normalize();
+  bossCam.position.copy(hp).addScaledVector(dir, 1.05); bossCam.position.y += 0.06; bossCam.lookAt(hp.x, hp.y - 0.01, hp.z);
+  const ms = u.mouth.scale.y, pl = pLight.position.clone(), pi = pLight.intensity;
+  u.mouth.scale.y = 3.4; pLight.position.copy(bossCam.position).add(new THREE.Vector3(0.3, 0.6, 0)); pLight.intensity = Math.max(pi, 0.9);
+  const pr = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(400, 400, false);
+  renderer.render(scene, bossCam);
+  bossCan.width = bossCan.height = 400; bossCan.getContext('2d').drawImage(gc, 0, 0);
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+  u.mouth.scale.y = ms; pLight.position.copy(pl); pLight.intensity = pi;
+}
+window.__snapBoss = snapBoss;
+function render(dt) {
+  const run = S.state === 'run' || S.state === 'fin', ready = S.state === 'ready', e = emp.userData;
+  Snd.set(S.state === 'run' ? 150 + Math.min(30, S.v * 0.6) : ready ? 124 : 118, S.state === 'run' ? 2 : 1);
+  S.pt += dt;
+  const sw = run ? Math.sin(S.ph) : 0;
+  P(S.s, S.x, 0, emp.position);
+  const sa = S.stumble > 0 ? -Math.sin(clamp((S.sd - S.stumble) / S.sd, 0, 1) * Math.PI) * 0.5 : 0;
+  emp.rotation.set(sa, ready ? Math.sin(S.pt * 0.6) * 0.35 : yaw(S.s) - S.vx * 0.02, -S.vx * 0.008);
+  if (run) {
+    e.legL.rotation.x = sw * 0.85; e.legR.rotation.x = -sw * 0.85;
+    e.knL.rotation.x = -(0.2 + 1.2 * Math.max(0, Math.cos(S.ph))); e.knR.rotation.x = -(0.2 + 1.2 * Math.max(0, -Math.cos(S.ph)));
+    e.armL.rotation.set(-sw * 0.75, 0, -0.08); e.armR.rotation.set(sw * 0.75, 0, 0.08); e.elL.rotation.x = e.elR.rotation.x = 1.25;
+    e.hips.position.y = 0.95 + Math.abs(Math.cos(S.ph)) * 0.05; e.torso.rotation.set(-0.16, sw * 0.08, 0); e.torso.scale.y = 1;
+  } else {
+    const br = Math.sin(S.pt * 2);
+    e.legL.rotation.x = e.legR.rotation.x = e.knL.rotation.x = e.knR.rotation.x = 0;
+    e.armL.rotation.set(0.05, 0, -0.1 - br * 0.01); e.armR.rotation.set(0.05, 0, 0.1 + br * 0.01); e.elL.rotation.x = e.elR.rotation.x = 0.15;
+    e.hips.position.y = 0.97; e.torso.rotation.set(0, 0, 0); e.torso.scale.y = 1 + br * 0.006;
+  }
+  { const panic = (S.state === 'intro' && S.it > 3) || (S.state === 'run' && (S.bossT > 0 || S.stumble > 0));
+    e.head.rotation.y = ready ? Math.sin(S.pt * 0.8) * 0.2 : Math.sin(S.pt * 1.3) * 0.06; // หันหน้าไปข้างหน้า
+    e.head.rotation.x = run ? 0.13 : 0;
+    e.mouth.scale.set(1, panic ? 3.5 : run ? 1.6 : 1, 1);
+    e.eyes.scale.y = Math.sin(S.pt * 1.3 + 1) > 0.985 ? 0.1 : panic ? 1.3 : 1;
+    e.sweat.visible = S.state === 'run' || S.state === 'intro'; if (S.state === 'intro' && S.it > 3) e.head.rotation.y = Math.sin(S.pt * 7) * 0.2; e.sweat.position.y = 0.06 + Math.sin(S.pt * 6) * 0.01; }
+  P(S.bs, S.bx, Math.abs(Math.sin(S.bossRot / 2)) * S.bossLift, boss.position);
+  boss.rotation.set(S.bossRot, Math.PI + yaw(S.bs) - S.bvx * 0.05, Math.sin(S.pt * 9) * (run ? 0.03 : 0.01) + S.bvx * 0.03 + S.bossRot * 0.3);
+  { const bu = boss.userData, tumble = S.bossT > 0, talk = S.sayT > 0 && S.sayWho === 'b', typ = S.state === 'run' ? 1 : 0;
+    bu.mouth.scale.y = talk ? 1 + 2.5 * Math.abs(Math.sin(S.pt * 14)) : 1;
+    bu.head.rotation.z = Math.sin(S.pt * 5) * 0.05;
+    bu.eyes.scale.y = Math.sin(S.pt * 1.1) > 0.986 ? 0.1 : tumble ? 1.3 : 1;
+    bu.armL.rotation.x = tumble ? -2.3 + Math.sin(S.pt * 18) * 0.4 : 0.7 + Math.sin(S.pt * 14) * 0.03 * typ;
+    bu.armR.rotation.x = tumble ? -2.3 + Math.sin(S.pt * 18 + 1) * 0.4 : talk ? 0.7 + Math.max(0, Math.sin(S.pt * 8)) * 0.7 : 0.7 + Math.sin(S.pt * 13 + 2) * 0.03 * typ;
+    bu.elL.rotation.x = tumble ? 0.3 : 0.95; bu.elR.rotation.x = tumble ? 0.3 : talk ? 0.95 + Math.max(0, Math.sin(S.pt * 8)) * 0.4 : 0.95;
+    if (S.state === 'intro' && S.it < 3.2) { bu.armR.rotation.x = 1.5 + Math.sin(S.pt * 10) * 0.1; bu.elR.rotation.x = 0.1; bu.armL.rotation.x = 0.7 + Math.max(0, Math.sin(S.pt * 6)) * 0.5; } }
+  cars.forEach((c) => { c.g.visible = Math.abs(c.s - S.s) < 240; if (c.g.visible) { P(c.s, c.x, 0, c.g.position); c.g.rotation.y = yaw(c.s); } });
+  cats.forEach((c) => {
+    c.g.visible = Math.abs(c.s - S.s) < 200;
+    if (!c.g.visible) return;
+    P(c.s, c.x, c.fy + (Math.abs(c.x) > 7 ? 0.15 : 0), c.g.position);
+    c.g.rotation.y = yaw(c.s) + (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+    const mv = c.st === 'walk' || c.st === 'flee', u = c.g.userData;
+    u.legs.forEach((l, i) => (l.rotation.x = mv ? Math.sin(c.ph + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.7 : 0));
+    u.tail.rotation.x = -0.7 + Math.sin(S.pt * 3 + c.ph) * 0.25; u.head.rotation.y = mv ? 0 : Math.sin(S.pt + c.s) * 0.4;
+  });
+  { const j = S.pj, pg = boss.userData.pg;
+    if (j && j.on) {
+      P(S.bs + j.ds, clamp(S.bx + j.dx, -6.8, 6.8), j.y, pg.position);
+      pg.rotation.set(j.rot.x, Math.PI + yaw(S.bs) + j.rot.y, j.rot.z);
+      if (S.bossT < 0.45) { const u = clamp(1 - S.bossT / 0.45, 0, 1), sm = u * u * (3 - 2 * u); boss.updateMatrixWorld(true); pg.position.lerp(boss.localToWorld(_pv.set(0, 0.85, 0.05)), sm); pg.quaternion.slerp(boss.getWorldQuaternion(_pq), sm); }
+    } else if (pg.parent !== boss) landPerson(); }
+  pickups.forEach((q) => { const near = !q.got && q.s > S.s - 12 && q.s < S.s + 190; q.g.visible = near; if (near) { P(q.s, q.x, 0.75 + Math.sin(S.pt * 3 + q.ph) * 0.1, q.g.position); q.g.rotation.y = S.pt * 2.2 + q.ph; } });
+  updateRope(dt);
+  if (S.state === 'intro') {
+    if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    const it = S.it, hp = boss.userData.head.getWorldPosition(new THREE.Vector3());
+    const dir = boss.localToWorld(new THREE.Vector3(0, 0, -1)).sub(boss.localToWorld(new THREE.Vector3())).normalize();
+    P(S.s - 10.5, 0, 3.9, camPos); P(S.s + 5, 0, 1.7, lookV);
+    const c1 = hp.clone().addScaledVector(dir, 2.6 - clamp(it / 3, 0, 1)).add(new THREE.Vector3(0, -0.05, 0)), c2 = P(S.s + 4.3, 0.9, 1.75), l2 = P(S.s, 0, 1.6);
+    const u2 = clamp((it - 4.4) / 1.9, 0, 1), sm = u2 * u2 * (3 - 2 * u2);
+    if (it < 3.0) { camera.position.copy(c1); camera.fov = 34; camera.lookAt(hp.x, hp.y - 0.02, hp.z); }
+    else if (it < 4.4) { camera.position.copy(c2); camera.fov = 42; camera.lookAt(l2); }
+    else { camera.position.copy(c2).lerp(camPos, sm); tv.copy(l2).lerp(lookV, sm); camera.fov = 42 + 12 * sm; camera.lookAt(tv); }
+  } else if (ready) {
+    P(S.s, 0, 0, tv); camera.fov = 38;
+    camera.position.set(tv.x + 0.8, 1.3, tv.z - 7.4); camera.lookAt(tv.x, 1.0, tv.z);
+    camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.27, innerWidth, innerHeight);
+  } else {
+    if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    S.co += ((S.x + S.bx) * 0.25 - S.co) * (1 - Math.exp(-6 * dt)); S.lo += (S.x * 0.3 - S.lo) * (1 - Math.exp(-9 * dt));
+    P(S.s - 10.5, S.co, 3.9, camPos); P(S.s + 5, S.lo, 1.7, lookV);
+    camera.fov += (54 + S.v * 0.25 - camera.fov) * Math.min(1, dt * 3);
+    camera.position.copy(camPos);
+    if (S.shake > 0) { camera.position.x += (Math.random() - 0.5) * S.shake; camera.position.y += (Math.random() - 0.5) * S.shake; S.shake = Math.max(0, S.shake - dt * 1.5); }
+    if (S.state === 'run') { const sh = (S.v / 50) * 0.03; camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh; }
+    camera.lookAt(lookV);
+    camera.rotateZ(clamp(curv(S.s) * S.v * S.v * 0.0035, -0.06, 0.06));
+  }
+  camera.updateProjectionMatrix();
+  P(S.s, 0, 0, tv); sun.target.position.copy(tv);
+  if (cfg.night) sun.position.set(tv.x + 20, 40, tv.z - 10); else sun.position.set(tv.x - 18, 40, tv.z + 16);
+  pLight.position.set(emp.position.x, 5, emp.position.z - 3);
+  nightSky.position.copy(camera.position);
+  clouds.position.set(camera.position.x + Math.sin(S.pt * 0.05) * 20, 0, camera.position.z);
+  renderer.render(scene, camera);
+  if (S.capAt && S.t >= S.capAt) { if (S.capScore > S.peakScore) { capture(); S.peakScore = S.capScore; S.peakLine = S.capLine; } S.capAt = 0; }
+  $('flash').style.opacity = Math.max(0, S.flash); S.flash -= dt * 2;
+  $('say').hidden = S.sayT <= 0;
+  $('hSpd').textContent = Math.round(S.v * 3.6) + ' ' + T[lang].kmh + (S.pen > 0.04 ? ' \u25BC' : ''); $('hSpd').style.color = S.pen > 0.04 ? '#ff8a8a' : '';
+  $('hFall').textContent = T[lang].falls + ' ' + S.falls;
+  $('hScore').textContent = '🪙 $BOSS ' + S.pts.toLocaleString() + ' \u2022 \u2615 ' + S.drinks + ' (\u221E)';
+  $('bar').firstChild.style.width = Math.min(100, (S.s / FIN) * 100) + '%';
+}
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  last = now;
+  const n = Math.ceil(dt / (1 / 120));
+  for (let i = 0; i < n; i++) update(dt / n);
+  render(dt);
+});
+
+/* ---------- Start sheet UI ---------- */
+function rebuildEmp() { scene.remove(emp); emp = mkEmployee(cfg); }
+const SW = [['swSkin', SKIN, 'skin'], ['swShirt', SHIRT, 'shirt'], ['swBot', BOT, 'bot'], ['swHair', HAIR, 'hair']];
+function syncCfg(rebuild) {
+  document.querySelectorAll('[data-g]').forEach((b) => b.classList.toggle('ghost', b.dataset.g !== cfg.g));
+  document.querySelectorAll('[data-a]').forEach((b) => b.classList.toggle('ghost', +b.dataset.a !== cfg.acc));
+  document.querySelectorAll('[data-tod]').forEach((b) => b.classList.toggle('ghost', (+b.dataset.tod === 1) !== !!cfg.night));
+  SW.forEach(([id, , k]) => [...$(id).children].forEach((b, i) => b.classList.toggle('on', i === cfg[k])));
+  if (rebuild) { rebuildEmp(); ropeInit = false; }
+}
+SW.forEach(([id, arr, key]) => arr.forEach((c, i) => {
+  const b = document.createElement('button'); b.className = 'sw'; b.style.background = '#' + c.toString(16).padStart(6, '0');
+  b.onclick = () => { cfg[key] = i; syncCfg(true); }; $(id).appendChild(b);
+}));
+document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { cfg.g = b.dataset.g; syncCfg(true); applyLang(); }));
+document.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { cfg.acc = +b.dataset.a; syncCfg(true); }));
+document.querySelectorAll('[data-tod]').forEach((b) => (b.onclick = () => { cfg.night = b.dataset.tod === '1'; applyTime(cfg.night); syncCfg(false); }));
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = T[lang][e.dataset.t]));
+  $('name').placeholder = T[lang].name; $('msg').placeholder = T[lang].msgPh;
+  document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('ghost', b.dataset.l !== lang));
+  $('sugs').innerHTML = '';
+  T[lang].sug.forEach((s) => { const b = document.createElement('button'); b.className = 'sm ghost'; b.textContent = fmt(s); b.onclick = () => { $('msg').value = fmt(s); $('msg').oninput(); }; $('sugs').appendChild(b); });
+}
+document.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { lang = b.dataset.l; applyLang(); }));
+applyTime(cfg.night); syncCfg(false); applyLang(); syncMusicButtons();
+
+/* ---------- Flow ---------- */
+function begin() {
+  const nm = $('name').value.trim();
+  try { localStorage.setItem('smb-lang', lang); localStorage.setItem('smb-name', nm); localStorage.setItem('smb-cfg3', JSON.stringify(cfg)); } catch (e) {}
+  reset(); window.S = S;
+  S.name = nm || T[lang].defName; S.state = 'intro'; S.it = 0;
+  $('start').hidden = true; $('result').hidden = true; $('win').hidden = true; $('hud').hidden = true; $('bar').hidden = true; $('skip').hidden = false;
+  say('introA', true); S.sayT = 3.2;
+}
+$('go').onclick = begin;
+$('again').onclick = () => { reset(); window.S = S; $('result').hidden = true; $('win').hidden = true; $('start').hidden = false; $('say').hidden = true; };
+
+const card = document.createElement('canvas'); card.width = 720; card.height = 1310;
+const durStr = (t) => { const m = Math.floor(t / 60), sec = Math.floor(t % 60); return lang === 'en' ? m + ' min ' + sec + ' s' : m + ' นาที ' + sec + ' วินาที'; };
+function finish(over) {
+  S.state = 'fin'; S.fin = 0; S.vx = 0; S.over = !!over; S.dur = S.t;
+  const w = $('win');
+  w.classList.toggle('over', !!over);
+  w.firstChild.textContent = T[lang][over ? 'over1' : 'win1']; w.lastChild.textContent = T[lang][over ? 'over2' : 'win2'] + ' ' + durStr(S.dur);
+  if (!over) { S.sayT = 0; say('win', true); Snd.sfx('win'); }
+  w.hidden = false; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; $('bar').hidden = true;
+}
+function showResult() {
+  S.state = 'done'; S.sayT = 0; S.bossT = 0; landPerson();
+  render(0.016);
+  if (!S.peakScore) { capture(); S.peakLine = S.lastLine || { who: 'b', text: fmt(L[lang].win[0][1]) }; }
+  snapBoss();
+  const pool = T[lang].verd[S.falls === 0 ? 0 : S.falls < 3 ? 1 : 2];
+  S.verdict = pool[Math.floor(Math.random() * pool.length)].replace(/\{n\}/g, S.falls).replace(/\{p\}/g, S.name);
+  S.bk = { d: S.drinks * 100, f: S.falls * 350, h: S.hits * 150, b: S.over ? 0 : Math.round(S.maxV * 3.6) * 5 + Math.round(Math.max(0, 110 - S.t) * 10) };
+  S.score = Math.max(0, S.bk.d - S.bk.f - S.bk.h + S.bk.b);
+  $('msg').value = ''; S.msg = '';
+  $('hud').hidden = true; $('bar').hidden = true; $('win').hidden = true; $('say').hidden = true;
+  drawCard(); $('cardImg').src = card.toDataURL('image/png');
+  $('scoreT').textContent = '🪙 ' + T[lang].score + ': ' + S.score.toLocaleString() + (lang === 'th' ? ' (ไม่จำกัด)' : ' (unlimited)');
+  $('lbAsk').hidden = false; $('lbBtns').hidden = false; $('post').disabled = $('skipScore').disabled = false;
+  $('lbmsg').textContent = ''; $('board').innerHTML = '';
+  $('result').hidden = false; $('result').scrollTop = 0;
+  try { window.parent.postMessage({ type: 'SMB_SCORE', score: S.score, drinks: S.drinks, falls: S.falls, kmh: Math.round(S.maxV * 3.6), name: S.name }, '*'); } catch (e) {}
+}
+let rt;
+$('msg').oninput = () => { S.msg = $('msg').value.slice(0, 70); clearTimeout(rt); rt = setTimeout(() => { if (S.state !== 'done') return; drawCard(); $('cardImg').src = card.toDataURL('image/png'); }, 150); };
+function wrap(g, t, mw) {
+  const tk = lang === 'en' ? t.match(/\S+\s*/g) || [] : t.match(/[\u0E40-\u0E44]*[^\u0E31\u0E34-\u0E3A\u0E47-\u0E4E][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/g) || [];
+  const out = []; let line = '';
+  for (const w of tk) { const x = line + w; if (g.measureText(x).width > mw && line) { out.push(line.trim()); line = w; } else line = x; }
+  if (line.trim()) out.push(line.trim());
+  return out;
+}
+function drawCard() {
+  const g = card.getContext('2d'), W = 720, H = 1310, P2 = T[lang], kmh = Math.round(S.maxV * 3.6);
+  const F = (w, px) => (g.font = `${w} ${px}px 'Noto Sans Thai','Sarabun',system-ui,sans-serif`);
+  g.textAlign = 'center';
+  g.fillStyle = '#ffd23f'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(0,0,0,.07)';
+  for (let y = 14; y < H; y += 28) for (let x = ((y / 28) % 2) * 14 + 14; x < W; x += 28) { g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fill(); }
+  F(900, 70); g.fillStyle = '#e63946'; g.fillText('SAVE MY BOSS', W / 2 + 4, 84); g.fillStyle = '#111'; g.fillText('SAVE MY BOSS', W / 2, 80);
+  g.fillStyle = '#1f9d6b'; g.beginPath(); g.roundRect(W / 2 - 220, 98, 440, 36, 18); g.fill();
+  g.fillStyle = '#fff'; F(700, 19); g.fillText(P2.tag.replace('{t}', durStr(S.dur || 0)), W / 2, 123);
+  g.save(); g.translate(W / 2, 410); g.rotate(-0.03);
+  g.fillStyle = '#111'; g.fillRect(-312, -252, 640, 520);
+  g.fillStyle = '#fff'; g.fillRect(-320, -260, 640, 520);
+  const r = Math.max(600 / peakCan.width, 480 / peakCan.height), sw = 600 / r, sh = 480 / r;
+  g.drawImage(peakCan, (peakCan.width - sw) / 2, (peakCan.height - sh) / 2, sw, sh, -300, -240, 600, 480);
+  const { who, text } = S.peakLine;
+  g.textAlign = 'left'; F(800, 32);
+  const lines = wrap(g, text, 470), bh = lines.length * 42 + 22;
+  const bw = Math.min(540, Math.max(...lines.map((l) => g.measureText(l).width)) + 44);
+  g.fillStyle = who === 'b' ? '#8a5a3c' : '#3b6fb6'; g.beginPath(); g.roundRect(-290, -232, 124, 30, 8); g.fill();
+  g.fillStyle = '#fff'; F(800, 18); g.fillText((who === 'b' ? P2.boss : S.name).slice(0, 12), -280, -211);
+  g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 4;
+  g.beginPath(); g.roundRect(-290, -198, bw, bh, 16); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-170, -198 + bh - 2); g.lineTo(-120, -198 + bh + 34); g.lineTo(-120, -198 + bh - 2); g.closePath(); g.fill(); g.stroke();
+  g.fillRect(-168, -198 + bh - 6, 46, 8);
+  g.fillStyle = '#111'; F(800, 32);
+  lines.forEach((l, i) => g.fillText(l, -268, -198 + 38 + i * 42));
+  g.save(); g.translate(240, -190); g.rotate(0.25);
+  g.fillStyle = S.falls ? '#e63946' : '#2a9d8f'; g.strokeStyle = '#fff'; g.lineWidth = 6;
+  g.beginPath(); g.arc(0, 0, 66, 0, 6.3); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; F(900, 24);
+  (S.falls ? P2.bN : P2.b0).split('|').forEach((l, i) => g.fillText(l, 0, -2 + i * 28));
+  g.restore(); g.restore();
+  const chip = (x, label, val, col) => {
+    g.fillStyle = '#111'; g.beginPath(); g.roundRect(x + 6, 696, 310, 104, 22); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, 690, 310, 104, 22); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 4; g.stroke();
+    g.textAlign = 'center'; g.fillStyle = '#555'; F(700, 20); g.fillText(label, x + 155, 722);
+    g.fillStyle = col; F(900, 64); g.fillText(val, x + 155, 782);
+  };
+  chip(40, P2.falls, '\u00d7' + S.falls, '#e63946');
+  chip(370, '🪙 $BOSS', S.score.toLocaleString(), '#1d6fd1');
+  g.fillStyle = '#333'; g.textAlign = 'center'; F(700, 16);
+  g.fillText(lang === 'th' ? '🪙 $BOSS ไม่จำกัด • สะได้เรื่อยๆ ทุกรอบ' : '🪙 $BOSS unlimited • keep earning every run', W / 2, 804);
+  { const bk = S.bk, fm = (n) => n.toLocaleString();
+    g.fillStyle = '#111'; g.beginPath(); g.roundRect(40, 812, 640, 62, 16); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; F(700, 17);
+    g.fillText(`${P2.drinkL} ${S.drinks} ${P2.cups} +${fm(bk.d)}  \u2022  ${P2.falls} ${S.falls} ${P2.times} \u2212${fm(bk.f)}`, W / 2, 837);
+    g.fillText(`${P2.hitsL} ${S.hits} ${P2.times} \u2212${fm(bk.h)}  \u2022  ${P2.bonusL} +${fm(bk.b)}`, W / 2, 861); }
+  // หัวหน้าพูดสรุป พร้อมรูปหน้าหัวหน้า
+  F(800, 26); g.textAlign = 'left';
+  const vl = wrap(g, S.verdict, 420).slice(0, 4), vy = 896, vh = Math.max(150, vl.length * 34 + 40);
+  g.fillStyle = '#111'; g.beginPath(); g.roundRect(206, vy + 6, 474, vh, 22); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(200, vy, 474, vh, 22); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 4; g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(203, vy + 50); g.lineTo(168, vy + 70); g.lineTo(203, vy + 90); g.closePath(); g.fill(); g.stroke(); g.fillRect(199, vy + 52, 8, 36);
+  g.fillStyle = '#111'; F(800, 26); const ty = vy + (vh - vl.length * 34) / 2 + 26; vl.forEach((l, i) => g.fillText(l, 224, ty + i * 34));
+  const cx0 = 100, cy0 = vy + 76;
+  g.save(); g.beginPath(); g.arc(cx0, cy0, 68, 0, 6.3); g.clip();
+  g.fillStyle = '#c9d6e2'; g.fillRect(cx0 - 68, cy0 - 68, 136, 136);
+  if (bossCan.width) g.drawImage(bossCan, cx0 - 68, cy0 - 68, 136, 136);
+  g.restore(); g.lineWidth = 6; g.strokeStyle = '#111'; g.beginPath(); g.arc(cx0, cy0, 68, 0, 6.3); g.stroke();
+  g.fillStyle = '#8a5a3c'; g.beginPath(); g.roundRect(cx0 - 52, cy0 + 56, 104, 28, 14); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; F(800, 17); g.fillText(P2.boss, cx0, cy0 + 76);
+  // ข้อความถึงหัวหน้า
+  F(700, 28); g.textAlign = 'left';
+  const msg = (S.msg || '').trim() || fmt(P2.msgDef), all = wrap(g, msg, 540), ml = all.slice(0, 2);
+  if (all.length > 2) ml[1] = ml[1].replace(/.$/, '\u2026');
+  const nh = 44 + ml.length * 34 + 34, ny = vy + vh + 34 + nh / 2;
+  g.save(); g.translate(W / 2, ny); g.rotate(0.012);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-294, -nh / 2 + 6, 600, nh);
+  g.fillStyle = '#ff9ecb'; g.fillRect(-300, -nh / 2, 600, nh);
+  g.fillStyle = 'rgba(255,255,255,.65)'; g.fillRect(-50, -nh / 2 - 10, 100, 22);
+  g.textAlign = 'left'; g.fillStyle = '#7a1f4a'; F(800, 20); g.fillText(P2.toBoss + ':', -280, -nh / 2 + 32);
+  g.fillStyle = '#111'; F(700, 28); ml.forEach((l, i) => g.fillText(l, -280, -nh / 2 + 66 + i * 34));
+  g.textAlign = 'right'; g.fillStyle = '#7a1f4a'; F(800, 22); g.fillText('\u2014 ' + S.name, 280, nh / 2 - 12);
+  g.restore();
+  g.textAlign = 'center'; g.fillStyle = '#111'; F(800, 22); g.fillText('by ' + S.name + ' \u2022 🪙 $BOSS ' + (lang === 'th' ? 'ไม่จำกัด' : 'unlimited'), W / 2, H - 22);
+}
+
+/* ---------- Share / save image ---------- */
+const cardBlob = () => new Promise((res) => card.toBlob(res, 'image/png'));
+const shareText = () => T[lang].shareT.replace('{p}', S.name).replace('{n}', S.falls).replace('{v}', Math.round(S.maxV * 3.6)).replace('{s}', S.score);
+$('share').onclick = async () => {
+  try {
+    const file = new File([await cardBlob()], 'save-my-boss.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: shareText() }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
+};
+let dl = null;
+try { if (window.claude && claude.use) claude.use('downloads').then((d) => { dl = d; }).catch(() => {}); } catch (e) {}
+$('save').onclick = async () => {
+  const blob = await cardBlob();
+  if (dl) { try { await dl.save({ filename: 'save-my-boss.png', data: blob }); return; } catch (e) {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'save-my-boss.png';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+};
+
+/* ---------- Score ranking (ask first, then show rank) ---------- */
+let DB = null, UID = null;
+try { if (window.claude && claude.use) Promise.all([claude.use('db'), claude.use('user')]).then(async ([d, u]) => { if (!d || !u) return; const id = await u.id(); if (!id) return; DB = d; UID = id; }).catch(() => {}); } catch (e) {}
+const LKEY = 'smb-board';
+const fill = (s, r, n) => s.replace('{r}', r).replace('{n}', n);
+function localBoard() { try { return JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch (e) { return []; } }
+function saveLocal(entry) {
+  const b = localBoard(); b.push(entry); b.sort((x, y) => y.score - x.score);
+  const rank = b.indexOf(entry) + 1, kept = b.slice(0, 200);
+  try { localStorage.setItem(LKEY, JSON.stringify(kept)); } catch (e) {}
+  return { rank, total: b.length, improved: true, list: kept.slice(0, 10).map((x) => ({ name: x.name, score: x.score, me: x === entry })) };
+}
+async function saveGlobal(entry) {
+  const ref = DB.collection('scores').doc(UID), sn = await ref.get();
+  const old = sn.exists ? Number((sn.data() || {}).score || 0) : -1, improved = entry.score > old;
+  if (improved) await ref.set(entry);
+  const docs = await new Promise((res, rej) => {
+    const to = setTimeout(() => rej(new Error('timeout')), 8000);
+    const un = DB.collection('scores').orderBy('score', 'desc').limit(500).onSnapshot((snap) => { clearTimeout(to); setTimeout(() => { try { un && un(); } catch (e) {} }, 0); res(snap.docs); }, (err) => { clearTimeout(to); rej(err); });
+  });
+  const idx = docs.findIndex((d) => d.id === UID);
+  if (idx < 0) throw new Error('not found');
+  return { rank: idx + 1, total: docs.length + (docs.length >= 500 ? '+' : ''), improved, list: docs.slice(0, 10).map((d) => ({ name: String((d.data() || {}).name || '?'), score: Number((d.data() || {}).score || 0), me: d.id === UID })) };
+}
+function renderBoard(list) {
+  const ol = $('board'); ol.innerHTML = '';
+  list.forEach((v, i) => {
+    const li = document.createElement('li'); if (v.me) li.className = 'me';
+    const a = document.createElement('span'), n = document.createElement('span'), s = document.createElement('b');
+    a.textContent = ['🥇', '🥈', '🥉'][i] || (i + 1) + '.'; n.className = 'n'; n.textContent = v.name; s.textContent = '🪙 ' + Number(v.score).toLocaleString();
+    li.append(a, n, s); ol.appendChild(li);
+  });
+}
+$('post').onclick = async () => {
+  if (S.saved) return; S.saved = true;
+  $('post').disabled = $('skipScore').disabled = true; $('lbmsg').textContent = T[lang].lbWait;
+  const entry = { name: S.name.slice(0, 14), score: S.score, kmh: Math.round(S.maxV * 3.6), falls: S.falls, at: Date.now() };
+  let res = null, global = false;
+  if (DB && UID) { try { res = await saveGlobal(entry); global = true; } catch (e) { res = null; } }
+  const loc = saveLocal(entry);
+  if (!res) res = loc;
+  $('lbAsk').hidden = true; $('lbBtns').hidden = true;
+  $('lbmsg').textContent = fill(res.improved ? T[lang].lbSaved : T[lang].lbBest, res.rank, res.total) + ' ' + (global ? T[lang].lbG : T[lang].lbL);
+  renderBoard(res.list);
+};
+$('skipScore').onclick = () => { S.saved = true; $('lbAsk').hidden = true; $('lbBtns').hidden = true; $('lbmsg').textContent = T[lang].lbSkip; };
+</script>
+</body>
+</html>
