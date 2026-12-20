@@ -117,11 +117,12 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const hs = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }; // deterministic 0..1
 
 /* ---------- Text ---------- */
 const T = {
   th: { name: 'ชื่อของคุณ', go: 'เริ่มวิ่ง!', how: 'กดค้างซ้าย/ขวาของจอ (หรือปุ่ม ← →) เพื่อหลบ ระวังรถสวน แมว และทางโค้งที่เหวี่ยงตัว!', kmh: 'กม./ชม.', defName: 'ลูกน้องไร้ชื่อ', boss: 'หัวหน้า', falls: 'หัวหน้าล้ม', top: 'ความเร็วสูงสุด', share: 'แชร์', save: '💾 บันทึกรูป', again: 'เล่นใหม่', hint: 'บนมือถือกดค้างที่รูปเพื่อบันทึกได้', tag: 'ลูกน้องชน! รอดมาได้ {t}', b0: 'หัวหน้า|รอดตาย!', bN: 'หัวหน้า|ล้ม!',
-    guideTitle: '📖 วิธีการเล่นและเหรียญ $BOSS', guidePlayHead: 'วิธีการเล่น', guideMove: '• กดค้างด้านซ้ายหรือขวาของจอเพื่อบังคับลูกน้องให้เลี้ยว (คีย์บอร์ดใช้ปุ่ม ← →)', guideAvoid: '• หลบสิ่งกีดขวาง รถสวน และแมว อย่าให้ลูกน้องหรือหัวหน้าชน และระวังทางโค้งที่เหวี่ยงตัว', guideCollect: '• วิ่งเก็บแก้วเครื่องดื่มระหว่างทางเพื่อรับเหรียญ $BOSS เพิ่ม', guideScoreHead: 'วิธีได้เหรียญ $BOSS', guidePlus: '＋ เก็บเครื่องดื่ม: +100 $BOSS ต่อแก้ว', guideMinus: '－ ลูกน้องชนสิ่งกีดขวาง/รถ/แมว: เกมจบทันที (−150 $BOSS) • หัวหน้าล้มหรือชน: −350 $BOSS ต่อครั้ง', guideBonus: '＋ โบนัส: ความเร็วสูงสุดทุก 1 กม./ชม. ให้ 5 $BOSS และเวลาที่จบเร็วกว่า 110 วินาที ให้เพิ่มวินาทีละ 10 $BOSS', guideTip: 'เหรียญ $BOSS รวม = เก็บเครื่องดื่ม − หักจากการชน + โบนัส (ต่ำสุด 0) • จำนวนเหรียญไม่จำกัด สะได้เรื่อยๆ ทุกรอบ', tod: 'ช่วงเวลา', day: '☀️ กลางวัน', night: '🌙 กลางคืน', musicLabel: 'เพลง', musicEpic: '⚡ เท่ ๆ ตื่นเต้น', musicArcade: '🔥 มันส์ ๆ ลุ้น ๆ', win1: 'ลูกน้องวิ่งชน', win2: 'รอดมาได้ ใช้เวลา', over1: 'ลูกน้องวิ่งชน', over2: 'รอดมาได้ ใช้เวลา', skip: 'ข้าม ›', drinkL: 'เครื่องดื่ม', cups: 'แก้ว', times: 'ครั้ง', hitsL: 'ชนเอง', bonusL: 'โบนัสความเร็ว', goT: 'ลุย!',
+    guideTitle: '📖 วิธีการเล่นและเหรียญ $BOSS', guidePlayHead: 'วิธีการเล่น', guideMove: '• กดค้างด้านซ้ายหรือขวาของจอเพื่อบังคับลูกน้องให้เลี้ยว (คีย์บอร์ดใช้ปุ่ม ← →)', guideAvoid: '• หลบสิ่งกีดขวาง รถสวน และแมว อย่าให้ลูกน้องหรือหัวหน้าชน และระวังทางโค้งที่เหวี่ยงตัว', guideCollect: '• วิ่งเก็บแก้วเครื่องดื่มระหว่างทางเพื่อรับเหรียญ $BOSS เพิ่ม', guideScoreHead: 'วิธีได้เหรียญ $BOSS', guidePlus: '＋ เก็บเครื่องดื่ม: +100 $BOSS ต่อแก้ว', guideMinus: '－ ลูกน้องชนสิ่งกีดขวาง/รถ/แมว: เกมจบทันที (−150 $BOSS) • หัวหน้าล้มหรือชน: −350 $BOSS ต่อครั้ง', guideBonus: '♾️ โหมดวิ่งไม่จำกัด: ไม่มีเส้นชัย เกมจบเฉพาะตอนลูกน้องวิ่งชนเท่านั้น ยิ่งรอดนานยิ่งเก็บเครื่องดื่มได้มาก', guideTip: 'เหรียญ $BOSS รวม = เก็บเครื่องดื่ม − หักจากการชน + โบนัส (ต่ำสุด 0) • จำนวนเหรียญไม่จำกัด สะได้เรื่อยๆ ทุกรอบ', tod: 'ช่วงเวลา', day: '☀️ กลางวัน', night: '🌙 กลางคืน', musicLabel: 'เพลง', musicEpic: '⚡ เท่ ๆ ตื่นเต้น', musicArcade: '🔥 มันส์ ๆ ลุ้น ๆ', win1: 'ลูกน้องวิ่งชน', win2: 'รอดมาได้ ใช้เวลา', over1: 'ลูกน้องวิ่งชน', over2: 'รอดมาได้ ใช้เวลา', skip: 'ข้าม ›', drinkL: 'เครื่องดื่ม', cups: 'แก้ว', times: 'ครั้ง', hitsL: 'ชนเอง', bonusL: 'โบนัสความเร็ว', goT: 'ลุย!',
     score: 'เหรียญ $BOSS', ask: 'ต้องการบันทึกเหรียญ $BOSS ลงสถิติไหม?', post: '🏆 บันทึก $BOSS', skipScore: 'ไม่บันทึก', lbWait: 'กำลังบันทึก...',
     lbSaved: 'บันทึกแล้ว! คุณได้อันดับที่ {r} จาก {n}', lbBest: 'เหรียญ $BOSS เดิมของคุณสูงกว่า ยังอยู่อันดับที่ {r} จาก {n}', lbSkip: 'ไม่ได้บันทึกเหรียญ $BOSS รอบนี้', lbG: '(อันดับโลก)', lbL: '(สถิติในเครื่องนี้)',
     gender: 'ตัวละคร', male: 'ชาย', female: 'หญิง', skin: 'สีผิว', shirt: 'เสื้อ', bottom: 'กางเกง/กระโปรง', hair: 'ผม', acc: 'ของเสริม', a0: 'ไม่มี', a1: 'หมอนรองคอ', a2: 'แว่นพิกเซล',
@@ -134,7 +135,7 @@ const T = {
       ['ขอหาลูกน้องใหม่', 'งานนี้ใช้มือทำหรอ', 'เหลือเชื่อ ยังรอดชีวิต', 'ลูกน้องที่ดีคือลูกน้องใหม่', 'ทำงานแบบนี้ อย่าเรียกว่าทำงานเลย เรียกว่าสร้างภาระให้', 'จ้างมาแก้ปัญหา ไม่ได้จ้างมาเพิ่มปัญหา', 'ถ้าทำได้แค่นี้ เดี๋ยวฉันเรียกเด็กฝึกงานมาทำแทนยังจะดีกว่า', 'ถ้ายังทำงานชุ่ยๆ แบบนี้อีก เตรียมเขียนใบลาออกรอไว้ได้เลย', 'ล้มไป {n} ครั้ง ฉันกำลังพิจารณาเงินเดือนแกอยู่... ในทางลบ', 'ทำงานมา 20 ปี ไม่เคยเห็นใครทำหัวหน้าล้มเก่งเท่านี้'],
     ] },
   en: { name: 'Your name', go: 'Start running!', how: 'Hold left/right side of the screen (or ← →) to dodge cars, cats and sharp curves!', kmh: 'km/h', defName: 'Nameless Intern', boss: 'BOSS', falls: 'Boss falls', top: 'Top speed', share: 'Share', save: '💾 Save image', again: 'Play again', hint: 'On mobile, long-press the image to save it', tag: 'RUNNER CRASHED! SURVIVED {t}', b0: 'BOSS|SURVIVED!', bN: 'BOSS|DOWN!',
-    guideTitle: '📖 How to play & earn $BOSS', guidePlayHead: 'How to play', guideMove: '• Hold the left or right side of the screen to steer (keyboard: ← →).', guideAvoid: '• Dodge obstacles, oncoming cars and cats. Avoid collisions with both the runner and the boss, and watch out for sharp curves.', guideCollect: '• Collect drink cups along the road to earn extra $BOSS coins.', guideScoreHead: 'How to earn $BOSS', guidePlus: '＋ Each drink collected: +100 $BOSS', guideMinus: '－ Runner hits an obstacle/car/cat: game over instantly (−150 $BOSS) • Boss falls or crashes: −350 $BOSS each', guideBonus: '＋ Bonus: 5 $BOSS for every 1 km/h of top speed, plus 10 $BOSS for each second finished under 110 seconds.', guideTip: 'Total $BOSS = drinks − collision penalties + bonuses (minimum: 0). Supply is unlimited — keep earning every run.', tod: 'Time', day: '☀️ Day', night: '🌙 Night', musicLabel: 'Music', musicEpic: '⚡ Epic Cinematic', musicArcade: '🔥 Fast Arcade', win1: 'Runner crashed', win2: 'Survived for', over1: 'Runner crashed', over2: 'Survived for', skip: 'Skip ›', drinkL: 'Drinks', cups: 'cups', times: 'times', hitsL: 'Own hits', bonusL: 'Speed bonus', goT: 'GO!',
+    guideTitle: '📖 How to play & earn $BOSS', guidePlayHead: 'How to play', guideMove: '• Hold the left or right side of the screen to steer (keyboard: ← →).', guideAvoid: '• Dodge obstacles, oncoming cars and cats. Avoid collisions with both the runner and the boss, and watch out for sharp curves.', guideCollect: '• Collect drink cups along the road to earn extra $BOSS coins.', guideScoreHead: 'How to earn $BOSS', guidePlus: '＋ Each drink collected: +100 $BOSS', guideMinus: '－ Runner hits an obstacle/car/cat: game over instantly (−150 $BOSS) • Boss falls or crashes: −350 $BOSS each', guideBonus: '♾️ Endless mode: there is no finish line. The game ends only when the runner crashes, so the longer you survive the more drinks you collect.', guideTip: 'Total $BOSS = drinks − collision penalties + bonuses (minimum: 0). Supply is unlimited — keep earning every run.', tod: 'Time', day: '☀️ Day', night: '🌙 Night', musicLabel: 'Music', musicEpic: '⚡ Epic Cinematic', musicArcade: '🔥 Fast Arcade', win1: 'Runner crashed', win2: 'Survived for', over1: 'Runner crashed', over2: 'Survived for', skip: 'Skip ›', drinkL: 'Drinks', cups: 'cups', times: 'times', hitsL: 'Own hits', bonusL: 'Speed bonus', goT: 'GO!',
     score: '$BOSS coins', ask: 'Save your $BOSS coins to the ranking?', post: '🏆 Save $BOSS', skipScore: 'Don\u2019t save', lbWait: 'Saving...',
     lbSaved: 'Saved! You are rank {r} of {n}', lbBest: 'Your earlier $BOSS balance is higher. Still rank {r} of {n}', lbSkip: '$BOSS not saved this time', lbG: '(world ranking)', lbL: '(this device)',
     gender: 'Character', male: 'Male', female: 'Female', skin: 'Skin', shirt: 'Shirt', bottom: 'Bottom', hair: 'Hair', acc: 'Extra', a0: 'None', a1: 'Neck pillow', a2: 'Pixel sunglasses',
@@ -340,7 +341,9 @@ const Cy = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
 
 /* ---------- Curved road math ---------- */
 const FIN = 2400, S0 = -80, S1 = FIN + 330;
-function cx(s) { if (s < 40) return 0; const t = Math.min(1, (s - 40) / 180), r = t * t * (3 - 2 * t); return r * (17 * Math.sin(s / 105 + 0.6) + 7 * Math.sin(s / 43 + 2.1)); }
+// ENDLESS: ถนนซ้ำทุก LOOP เมตร พอวิ่งถึง WRAP_AT จะวาร์ปกลับ WRAP_AT-LOOP แบบมองไม่เห็นรอยต่อ
+const LOOP = 2100, WRAP_AT = FIN;
+function cx(s) { if (s < 40) return 0; const t = Math.min(1, (s - 40) / 180), r = t * t * (3 - 2 * t); return r * (17 * Math.sin(s * 2 * Math.PI / 700 + 0.6) + 7 * Math.sin(s * 2 * Math.PI / 262.5 + 2.1)); }
 const slope = (s) => cx(s + 0.5) - cx(s - 0.5);
 const curv = (s) => cx(s + 1) - 2 * cx(s) + cx(s - 1);
 const yaw = (s) => -Math.atan(slope(s));
@@ -388,8 +391,8 @@ ribbon([-90, 0.12], [-13, 0.12], groundMat, S0, S1, 4, 1, 1); ribbon([13, 0.12],
 const lineMat = (c) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 ribbon([-6.75, 0.01], [-6.6, 0.01], lineMat(0xf0f0f0), S0, S1, 2, 1, 1); ribbon([6.6, 0.01], [6.75, 0.01], lineMat(0xf0f0f0), S0, S1, 2, 1, 1);
 ribbon([-0.24, 0.01], [-0.1, 0.01], lineMat(0xf2c230), S0, S1, 2, 1, 1); ribbon([0.1, 0.01], [0.24, 0.01], lineMat(0xf2c230), S0, S1, 2, 1, 1);
-{ const L1 = []; for (let s = S0; s < S1; s += 9) [-3.5, 3.5].forEach((o) => L1.push([s, o, 0.012])); inst(B(0.13, 0.01, 3), lineMat(0xf0f0f0), L1); }
-{ const L2 = []; for (let s = 180; s < FIN - 80; s += 320) for (let j = -6; j <= 6.01; j += 1.1) L2.push([s, j, 0.013]); inst(B(0.55, 0.01, 3.2), lineMat(0xf4f4f4), L2); }
+{ const L1 = []; for (let s = S0; s < S1; s += 10) [-3.5, 3.5].forEach((o) => L1.push([s, o, 0.012])); inst(B(0.13, 0.01, 3), lineMat(0xf0f0f0), L1); }
+{ const L2 = []; for (let s = 180; s < S1 - 40; s += 300) for (let j = -6; j <= 6.01; j += 1.1) L2.push([s, j, 0.013]); inst(B(0.55, 0.01, 3.2), lineMat(0xf4f4f4), L2); }
 
 /* ---------- Buildings (day windows + night lit windows) ---------- */
 function winCanvas(night) {
@@ -406,9 +409,10 @@ const WD = winCanvas(false), WN = winCanvas(true), BH = [18, 30, 46], bldMats = 
 const BCOL = [0xd9d4cc, 0xc9c2b6, 0xb8bfc6, 0xe0d6c4, 0xa9aeb3, 0xcdb9a5];
 {
   const lists = [[], [], []], roofs = [];
-  for (let s = -40; s < S1; s += 17) [-1, 1].forEach((sd) => {
-    const k = Math.floor(Math.random() * 3), off = sd * (21.5 + Math.random() * 2);
-    lists[k].push([s, off, BH[k] / 2, 1, 1, 1, pick(BCOL)]); roofs.push([s, off, BH[k] + 0.3, 1, 1, 1, 0x6d6a66]);
+  for (let i = 0; -40 + i * 17.5 < S1; i++) [-1, 1].forEach((sd, q) => { // 17.5 m x 120 = LOOP
+    const s = -40 + i * 17.5, h0 = (i % 120) * 2 + q;
+    const k = Math.floor(hs(h0 * 3 + 1) * 3), off = sd * (21.5 + hs(h0 * 3 + 2) * 2);
+    lists[k].push([s, off, BH[k] / 2, 1, 1, 1, BCOL[Math.floor(hs(h0 * 3 + 3) * BCOL.length)]]); roofs.push([s, off, BH[k] + 0.3, 1, 1, 1, 0x6d6a66]);
   });
   BH.forEach((h, k) => {
     const map = WD.clone(), em = WN.clone(); map.needsUpdate = em.needsUpdate = true; map.repeat.set(1, h / 28); em.repeat.set(1, h / 28);
@@ -430,9 +434,10 @@ let lampPools;
   inst(Cy(0.08, 0.11, 6, 8), M(0x4d5258), poles); inst(B(1.3, 0.08, 0.08), M(0x4d5258), arms); inst(B(0.55, 0.12, 0.28), globeMat, heads);
   lampPools = inst(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), pools);
   const trunks = [], crowns = [], pits = [], GR = [0x6f9a5a, 0x5f8a4c, 0x7fae64, 0x55804a];
-  for (let s = 15; s < S1; s += 34) [-1, 1].forEach((sd) => {
+  for (let i = 0; 15 + i * 35 < S1; i++) [-1, 1].forEach((sd, q) => { // 35 m x 60 = LOOP
+    const s = 15 + i * 35, m = (i % 60) * 4 + q * 2, gc2 = (j) => GR[Math.floor(hs(m + j + 0.37) * GR.length)];
     trunks.push([s, sd * 10.6, 1.45]); pits.push([s, sd * 10.6, 0.16]);
-    crowns.push([s, sd * 10.6, 3.6, 1, 1.1, 1, pick(GR)]); crowns.push([s + 0.4, sd * 10.9, 4.6, 0.72, 0.72, 0.72, pick(GR)]);
+    crowns.push([s, sd * 10.6, 3.6, 1, 1.1, 1, gc2(0)]); crowns.push([s + 0.4, sd * 10.9, 4.6, 0.72, 0.72, 0.72, gc2(1)]);
   });
   inst(Cy(0.13, 0.18, 2.6, 8), M(0x6b4f36), trunks, true); inst(B(1.3, 0.04, 1.3), M(0x4a3b2c), pits);
   inst(Sp(1.45, 12, 10), new THREE.MeshLambertMaterial({ color: 0xffffff }), crowns, true);
@@ -455,12 +460,7 @@ const nightSky = new THREE.Group(); scene.add(nightSky);
   const g = sc.getContext('2d'); g.fillStyle = '#1f9d6b'; g.fillRect(0, 0, 1024, 224);
   for (let i = 0; i < 64; i++) { g.fillStyle = i % 2 ? '#111' : '#fff'; g.fillRect(i * 16, 0, 16, 16); g.fillStyle = i % 2 ? '#fff' : '#111'; g.fillRect(i * 16, 208, 16, 16); }
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 140px "Noto Sans Thai",Sarabun,Tahoma,sans-serif'; g.fillText('สำเร็จ!', 512, 116);
-  const gate = new THREE.Group(); P(FIN, 0, 0, gate.position); gate.rotation.y = yaw(FIN); scene.add(gate);
-  [-1, 1].forEach((d) => { mesh(B(0.8, 9, 0.8), 0xe63946, d * 7.6, 4.5, 0, gate); [0xffd23f, 0x2f6fd0, 0xe63946].forEach((c, i) => mesh(Sp(0.45), c, d * (7.6 + (i - 1) * 0.6), 9.6 + (i % 2) * 0.5, 0, gate)); });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 3.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), side: THREE.DoubleSide }));
-  sign.position.set(0, 8.3, 0); gate.add(sign);
-  const chk = canvasTex(64, 64, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#111'; c.fillRect(0, 0, 32, 32); c.fillRect(32, 32, 32, 32); });
-  ribbon([-7, 0.015], [7, 0.015], new THREE.MeshLambertMaterial({ map: chk, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), FIN - 0.9, FIN + 0.9, 0.3, 16, 1.8);
+  // endless: ไม่มีประตูเส้นชัย
 }
 
 /* ---------- Characters ---------- */
@@ -676,9 +676,9 @@ function mkObs(type) {
   scene.add(g); return { g, w };
 }
 const cats = [], CATC = [0xd9893a, 0x8a8a8a, 0x2a2a2a, 0xeeeeee, 0xc9a77a];
-for (let i = 0; i < 7; i++) cats.push({ g: mkCat(CATC[i % 5]), s: 260 + i * ((FIN - 480) / 6) + rnd(-30, 30) });
+for (let i = 0; i < 7; i++) cats.push({ g: mkCat(CATC[i % 5]), s: 260 + i * (LOOP / 7) + rnd(-30, 30) });
 const obs = [];
-for (let s = 70; s < FIN - 70; s += 42 - (s / FIN) * 14 + Math.random() * 12) {
+for (let s = 70; s < 70 + LOOP - 40; s += 34 + Math.random() * 12) {
   if (cats.some((c) => Math.abs(c.s - s) < 14)) continue;
   const k = Math.random(), type = k < 0.3 ? 'cone' : k < 0.55 ? 'bin' : k < 0.8 ? 'barrier' : 'crate';
   const o = mkObs(type); o.s = s; o.x = (Math.random() - 0.5) * 10; obs.push(o);
@@ -714,11 +714,13 @@ function mkDrink(kind) {
   scene.add(g); return g;
 }
 const pickups = [];
-for (let s = 60; s < FIN - 40; s += rnd(18, 34)) {
+for (let s = 60; s < 60 + LOOP - 40; s += rnd(18, 34)) {
   if (obs.some((o) => Math.abs(o.s - s) < 8) || cats.some((c) => Math.abs(c.s - s) < 12)) continue;
   const kind = Math.random() < 0.5 ? 'coffee' : 'tea', x0 = rnd(-4.5, 4.5), n = pick([1, 1, 2, 3]);
   for (let j = 0; j < n; j++) pickups.push({ g: mkDrink(kind), s: s + j * 4.5, x: clamp(x0 + Math.sin(j * 1.2) * 1.2, -5.2, 5.2), ph: Math.random() * 6, got: 0 });
 }
+
+obs.forEach((o) => { o.s0 = o.s; o.x0 = o.x; }); cats.forEach((c) => (c.s0 = c.s)); pickups.forEach((q) => (q.s0 = q.s));
 
 /* ---------- Day / Night ---------- */
 function applyTime(night) {
@@ -737,13 +739,13 @@ function applyTime(night) {
 let S;
 function reset() {
   landPerson();
-  S = { state: 'ready', t: 0, pt: 0, fin: 0, s: 10, x: 0, vx: 0, sx: 0, v: 24, ph: 0, stumble: 0, sd: 0.6, bs: 5.4, bx: 0, bvx: 0, bossT: 0, bossSpin: 0, bossRot: 0, bossLift: 1.5,
+  S = { state: 'ready', dist: 0, t: 0, pt: 0, fin: 0, s: 10, x: 0, vx: 0, sx: 0, v: 24, ph: 0, stumble: 0, sd: 0.6, bs: 5.4, bx: 0, bvx: 0, bossT: 0, bossSpin: 0, bossRot: 0, bossLift: 1.5,
     falls: 0, hits: 0, maxV: 0, sayT: 0, sayWho: '', idleT: 2, said: {}, capAt: 0, capScore: 0, capLine: null, peakScore: 0, peakLine: null, name: '', lastLine: null, lastRaw: null,
     msg: '', verdict: '', score: 0, saved: false, co: 0, lo: 0, shake: 0, flash: 0, it: 0, pen: 0, pts: 0, drinks: 0, pj: null, bk: { d: 0, f: 0, h: 0, b: 0 } };
-  obs.forEach((o) => { o.dead = false; o.j = o.jb = 0; o.fly = 0; o.g.visible = true; P(o.s, o.x, 0, o.g.position); o.g.rotation.set(0, yaw(o.s), 0); });
+  obs.forEach((o) => { o.s = o.s0; o.x = o.x0; o.dead = false; o.j = o.jb = 0; o.fly = 0; o.g.visible = true; P(o.s, o.x, 0, o.g.position); o.g.rotation.set(0, yaw(o.s), 0); });
   cars.forEach((c, i) => { c.s = 230 + i * 260 + Math.random() * 80; c.x = lane(); c.v = 12 + Math.random() * 6; c.hit = c.hitB = c.j = c.hk = 0; });
-  cats.forEach((c) => { c.dir = Math.random() < 0.5 ? 1 : -1; c.x = -c.dir * 9.5; c.st = 'wait'; c.sp = rnd(3, 4.2); c.lead = rnd(-0.4, 0.3); c.hit = c.hitB = c.j = 0; c.fy = 0; c.fv = 0; c.ph = Math.random() * 6; });
-  pickups.forEach((q) => { q.got = 0; q.g.visible = true; });
+  cats.forEach((c) => { c.s = c.s0; c.dir = Math.random() < 0.5 ? 1 : -1; c.x = -c.dir * 9.5; c.st = 'wait'; c.sp = rnd(3, 4.2); c.lead = rnd(-0.4, 0.3); c.hit = c.hitB = c.j = 0; c.fy = 0; c.fv = 0; c.ph = Math.random() * 6; });
+  pickups.forEach((q) => { q.s = q.s0; q.got = 0; q.g.visible = true; });
   ropeInit = false;
 }
 reset();
@@ -812,7 +814,7 @@ addEventListener('pointercancel', () => (touch = 0));
 const steer = () => ((keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0)) || touch;
 
 /* ---------- Update ---------- */
-function startRun() { S.state = 'run'; S.sayT = 0; $('skip').hidden = true; $('cd').hidden = true; $('hud').hidden = false; $('bar').hidden = false; say('start', true); }
+function startRun() { S.state = 'run'; S.sayT = 0; $('skip').hidden = true; $('cd').hidden = true; $('hud').hidden = false; say('start', true); }
 $('skip').onclick = () => { if (S.state === 'intro') startRun(); };
 function update(dt) {
   if (S.state === 'intro') { // คัตซีนสั้นๆ: หัวหน้าสั่งงาน -> ลูกน้องหน้าซีด -> นับถอยหลัง
@@ -840,11 +842,11 @@ function update(dt) {
   S.vx = clamp(S.vx + (S.sx * 110 - S.vx * 8 + push) * dt, -18, 18);
   S.x += S.vx * dt;
   if (Math.abs(S.x) > 5.7) { S.x = Math.sign(S.x) * 5.7; S.vx = 0; }
-  const topV = (24 + 24 * Math.min(1, S.s / 1500)) * (1 - S.pen); // ชนแล้วช้าลง แล้วค่อยๆ กลับมาเร็วเท่าเดิม
+  const topV = (24 + 24 * Math.min(1, S.dist / 1500)) * (1 - S.pen); // ชนแล้วช้าลง แล้วค่อยๆ กลับมาเร็วเท่าเดิม
   S.pen = Math.max(0, S.pen - dt * 0.4);
   S.v += (topV - S.v) * Math.min(1, dt * 1.6);
   if (S.stumble > 0) S.stumble -= dt;
-  S.s += S.v * dt; S.ph += dt * (5 + S.v * 0.32);
+  S.s += S.v * dt; S.dist += S.v * dt; S.ph += dt * (5 + S.v * 0.32);
   S.maxV = Math.max(S.maxV, S.v);
   const kmh = S.v * 3.6;
   [100, 140, 170].forEach((k) => { if (kmh >= k && !S.said[k]) { S.said[k] = 1; say('fast', true); } });
@@ -891,7 +893,18 @@ function update(dt) {
     if (Math.abs(q.s - S.s) < 1.0 && Math.abs(q.x - S.x) < 0.9) { q.got = 1; q.g.visible = false; S.drinks++; S.pts += 100; popup('+100 $BOSS', 0); Snd.sfx('pick'); say('drink'); }
   }
   if (S.idleT <= 0 && S.sayT <= 0) { say('idle'); S.idleT = 3.5 + Math.random() * 2; }
-  if (S.state === 'run' && S.s >= FIN) finish();
+  // ===== ENDLESS: ของที่ตกหลังผู้เล่น ย้ายไปวางข้างหน้าใหม่ + วาร์ปโลกกลับเมื่อถึง WRAP_AT =====
+  const back = S.s - 40;
+  for (const o of obs) if (o.s < back) { o.s += LOOP; o.x = (Math.random() - 0.5) * 10; o.dead = false; o.j = o.jb = 0; o.fly = 0; }
+  for (const c of cats) if (c.s < back) { c.s += LOOP; c.dir = Math.random() < 0.5 ? 1 : -1; c.x = -c.dir * 9.5; c.st = 'wait'; c.sp = rnd(3, 4.2); c.lead = rnd(-0.4, 0.3); c.hit = c.hitB = c.j = 0; c.fy = c.fv = 0; }
+  for (const q of pickups) if (q.s < back) { q.s += LOOP; q.got = 0; }
+  if (S.state === 'run' && S.s >= WRAP_AT) wrapWorld();
+}
+function wrapWorld() { // ถนนเป็นคาบ LOOP เมตร จึงเลื่อนทุกอย่างกลับมาได้โดยภาพต่อเนื่อง
+  S.s -= LOOP; S.bs -= LOOP;
+  obs.forEach((o) => { o.s -= LOOP; if (o.fly > 0) o.g.position.z += LOOP; });
+  cars.forEach((c) => (c.s -= LOOP)); cats.forEach((c) => (c.s -= LOOP)); pickups.forEach((q) => (q.s -= LOOP));
+  ropeInit = false;
 }
 
 /* ---------- Render ---------- */
@@ -948,6 +961,7 @@ function render(dt) {
     bu.elL.rotation.x = tumble ? 0.3 : 0.95; bu.elR.rotation.x = tumble ? 0.3 : talk ? 0.95 + Math.max(0, Math.sin(S.pt * 8)) * 0.4 : 0.95;
     if (S.state === 'intro' && S.it < 3.2) { bu.armR.rotation.x = 1.5 + Math.sin(S.pt * 10) * 0.1; bu.elR.rotation.x = 0.1; bu.armL.rotation.x = 0.7 + Math.max(0, Math.sin(S.pt * 6)) * 0.5; } }
   cars.forEach((c) => { c.g.visible = Math.abs(c.s - S.s) < 240; if (c.g.visible) { P(c.s, c.x, 0, c.g.position); c.g.rotation.y = yaw(c.s); } });
+  obs.forEach((o) => { if (o.fly > 0 || o.dead) return; const near = Math.abs(o.s - S.s) < 250; o.g.visible = near; if (near) { P(o.s, o.x, 0, o.g.position); o.g.rotation.set(0, yaw(o.s), 0); } });
   cats.forEach((c) => {
     c.g.visible = Math.abs(c.s - S.s) < 200;
     if (!c.g.visible) return;
@@ -1001,9 +1015,8 @@ function render(dt) {
   $('flash').style.opacity = Math.max(0, S.flash); S.flash -= dt * 2;
   $('say').hidden = S.sayT <= 0;
   $('hSpd').textContent = Math.round(S.v * 3.6) + ' ' + T[lang].kmh + (S.pen > 0.04 ? ' \u25BC' : ''); $('hSpd').style.color = S.pen > 0.04 ? '#ff8a8a' : '';
-  $('hFall').textContent = T[lang].falls + ' ' + S.falls;
+  $('hFall').textContent = T[lang].falls + ' ' + S.falls + ' \u2022 ' + Math.round(S.dist).toLocaleString() + (lang === 'en' ? ' m' : ' ม.');
   $('hScore').textContent = '🪙 $BOSS ' + S.pts.toLocaleString() + ' \u2022 \u2615 ' + S.drinks + ' (\u221E)';
-  $('bar').firstChild.style.width = Math.min(100, (S.s / FIN) * 100) + '%';
 }
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
@@ -1060,7 +1073,7 @@ function finish(over) {
   S.state = 'fin'; S.fin = 0; S.vx = 0; S.over = !!over; S.dur = S.t;
   const w = $('win');
   w.classList.toggle('over', !!over);
-  w.firstChild.textContent = T[lang][over ? 'over1' : 'win1']; w.lastChild.textContent = T[lang][over ? 'over2' : 'win2'] + ' ' + durStr(S.dur);
+  w.firstChild.textContent = T[lang][over ? 'over1' : 'win1']; w.lastChild.textContent = T[lang][over ? 'over2' : 'win2'] + ' ' + durStr(S.dur) + ' \u2022 ' + Math.round(S.dist).toLocaleString() + (lang === 'en' ? ' m' : ' ม.');
   if (!over) { S.sayT = 0; say('win', true); Snd.sfx('win'); }
   w.hidden = false; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; $('bar').hidden = true;
 }
